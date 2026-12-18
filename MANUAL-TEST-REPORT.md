@@ -22,7 +22,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 | 2. Último arquivo de dados não carregado | **Corrigido** no repositório (falta publicar) |
 | 3. Cards se sobrepõem na lista | **Corrigido** no repositório (falta publicar) |
 | 4. "Salvar notas no navegador" não lembra quando é desligado | **Corrigido** no repositório (falta publicar) |
-| 5 a 9 | Pendentes |
+| 5. Problemas no campo de nota | **Corrigido** no repositório (falta publicar) |
+| 6 a 9 | Pendentes |
 
 ---
 
@@ -147,7 +148,7 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 
 **Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): desligar grava `'false'` e apaga as notas; digitar com o botão desligado não grava nada, antes ou depois de recarregar; o botão continua desligado depois de recarregar; religar salva as notas atuais e elas voltam depois de recarregar; limpar os campos apaga as notas salvas; JSON corrompido e valores inválidos não quebram a página. Sem erros no console. O mesmo teste rodado sobre o código anterior falha em 16 pontos.
 
-### 5. [Médio] Problemas no campo de nota (`ScoreInput.tsx`)
+### 5. [Médio] Problemas no campo de nota (`ScoreInput.tsx`) — ✅ CORRIGIDO
 
 **a) Vírgula decimal descartada sem aviso.** A expressão regular em `:33` (`/^\d*\.?\d*$/`) não aceita vírgula, então o caractere é ignorado: digitar `650,5` vira `6505` e dá erro de faixa. Usuários brasileiros digitam vírgula naturalmente.
 
@@ -161,6 +162,22 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 **b) Valor inválido usa o último valor válido.** Ao digitar `1200` tecla por tecla, o app recebe 1, 12 e 120. No 1200 ele só mostra o erro e **não atualiza a nota**. O cálculo continua com `120`, e o painel mostra "(Completo)" mesmo com o erro visível. Ao sair do campo, `handleBlur` (`:54`) troca o texto pelo último valor válido sem avisar o usuário (no teste, o campo voltou a mostrar `13`, valor de uma digitação anterior).
 
 **Sugestão:** aceitar vírgula (convertendo para ponto), passar `null` para o app quando o valor for inválido e não reescrever o campo ao sair dele quando houver erro.
+
+**Correção aplicada:**
+
+- A leitura da nota ficou numa função só, `parseScore()` em `sisu-web/src/lib/score.ts`. Ela aceita vírgula ou ponto como separador decimal (`650,5` e `650.5` valem 650,5). Texto vazio quer dizer "sem nota". Qualquer outro texto que não seja um número de 0 a 1000 é erro, e a nota fica `null`.
+- O campo não descarta mais caracteres em silêncio: ele mostra o texto como foi digitado. Se o texto não for um número (`1e3`, `-5`, `abc`, `650,5,1`), aparece o erro "Digite só números, como 650,5". Se estiver fora da faixa, aparece "Valor deve estar entre 0 e 1000".
+- Com erro, o app recebe `null`: o cálculo não usa um valor antigo, e o painel não mostra "(Completo)".
+- Ao sair do campo, um valor válido é arrumado (`0650,` vira `650`, `650.5` vira `650,5`). Um valor com erro fica como está.
+- As notas aparecem com vírgula decimal (por exemplo, `712,3` depois de recarregar a página).
+- O campo deriva o erro do texto, em vez de guardar um estado `isValid` separado. Ele só substitui o texto quando a nota muda por fora (pelo outro `ScorePanel` ou pelas notas salvas) e o texto não representa mais essa nota. Antes isso era feito num efeito, que o lint apontava (`react-hooks/set-state-in-effect`).
+- O campo com erro recebe `aria-invalid`.
+
+**Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844), com as teclas digitadas uma a uma: vírgula e ponto; `1e3`, `-5`, `abc`, `650,5,1` e `,` (o texto fica, o erro aparece e a nota fica `null`); `1200` (erro de faixa, nota `null`, sem "(Completo)", o campo continua `1200` ao sair); corrigir para `700`; arrumação ao sair; campo vazio; recarregar a página. O painel escondido (mobile, no desktop) acompanha o visível, e fica vazio quando o visível tem um valor inválido. Sem erros no console. O mesmo teste rodado sobre o site publicado falha em 18 pontos só no desktop.
+
+**Problema relacionado encontrado durante a correção (não corrigido):**
+
+- **No mobile, o painel de notas se recolhe no meio da digitação.** O app recolhe o painel assim que as 5 notas existem (`App.tsx:41`). Como cada tecla já gera uma nota, ao digitar `650` na última nota que falta, o painel se recolhe depois do `6`. O campo some, o teclado fecha e a nota fica **6**. Isso foi reproduzido no site publicado (`linguagens: 6` no localStorage). Os testes anteriores usavam `fill()`, que preenche o campo de uma vez, por isso não pegaram o problema. **Sugestão:** recolher só quando o foco sair do painel de notas (ou nunca recolher sozinho).
 
 ### 6. [Médio] Informações enganosas no card
 
@@ -193,7 +210,7 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 1. ~~Corrigir a junção dos dados (item 1) e gerar os dados de novo~~ (feito); falta publicar.
 2. ~~Carregar todos os arquivos de dados (item 2)~~ (feito); falta publicar.
 3. ~~Corrigir a sobreposição dos cards (item 3)~~ (feito); falta publicar.
-4. ~~Corrigir o botão de salvar (item 4)~~ (feito; falta publicar) e o campo de nota (item 5).
+4. ~~Corrigir o botão de salvar (item 4) e o campo de nota (item 5)~~ (feito); falta publicar. Corrigir o painel que se recolhe no meio da digitação no mobile (ver item 5).
 5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).
 
 ## Artefatos do teste
