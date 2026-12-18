@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useId, useRef } from 'react'
 import { ScoreInput } from './ScoreInput'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import type { Scores, ScoreKey } from '../types'
@@ -35,7 +35,11 @@ export function ScorePanel({
   onToggleCollapse,
   onAutoCollapse,
 }: ScorePanelProps) {
+  // Two panels are on the page at once (mobile and desktop): ids must differ
+  const saveSwitchId = useId()
   const handleScoreChange = useCallback((key: ScoreKey, value: number | null) => {
+    // Typing an invalid character keeps the score null: nothing changed
+    if (scores[key] === value) return
     onScoresChange({ ...scores, [key]: value })
   }, [scores, onScoresChange])
 
@@ -59,6 +63,13 @@ export function ScorePanel({
     pressedInPanel.current = true
   }, [])
 
+  // The press is over (the blur it causes, if any, comes before the click,
+  // also on touch). Without this, a press that moves no focus (tapping the
+  // field already being edited) would block the next real exit.
+  const handlePressEnd = useCallback(() => {
+    pressedInPanel.current = false
+  }, [])
+
   const handleFocus = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
     pressedInPanel.current = false
     if (e.currentTarget.contains(e.relatedTarget)) return // moving between fields
@@ -78,6 +89,9 @@ export function ScorePanel({
       onFocus={onAutoCollapse && handleFocus}
       onBlur={onAutoCollapse && handleBlur}
       onPointerDown={onAutoCollapse && handlePointerDown}
+      onPointerCancel={onAutoCollapse && handlePressEnd}
+      // Capture: the save switch stops the click from bubbling
+      onClickCapture={onAutoCollapse && handlePressEnd}
     >
       <CardHeader
         className="cursor-pointer select-none"
@@ -136,11 +150,11 @@ export function ScorePanel({
 
           {/* Save toggle */}
           <div className="flex items-center justify-between mt-4 pt-4 border-t">
-            <label htmlFor="save-scores" className="text-sm text-muted-foreground">
+            <label htmlFor={saveSwitchId} className="text-sm text-muted-foreground">
               Salvar notas no navegador
             </label>
             <button
-              id="save-scores"
+              id={saveSwitchId}
               role="switch"
               aria-checked={saveEnabled}
               onClick={handleToggleSave}

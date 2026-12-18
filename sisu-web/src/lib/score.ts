@@ -31,5 +31,9 @@ export function parseScore(text: string): ScoreParseResult {
 
 /** Shows a score the Brazilian way: 650.5 becomes "650,5". */
 export function formatScore(value: number | null): string {
-  return value === null ? '' : String(value).replace('.', ',')
+  if (value === null) return ''
+  let text = String(value)
+  // Tiny values print as "1e-7", which parseScore rejects: write them out
+  if (text.includes('e')) text = value.toFixed(20).replace(/\.?0+$/, '')
+  return text.replace('.', ',')
 }

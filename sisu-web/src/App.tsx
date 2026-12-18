@@ -10,8 +10,9 @@ import { useFilters } from './hooks/useFilters'
 import { debounce } from './lib/utils'
 import type { Scores, SortOption } from './types'
 
-// Narrow screens, where the score panel pushes the results below the fold
-const isNarrowScreen = () => window.innerWidth < 768
+// Screens that get the mobile layout (`lg:hidden`, below Tailwind's lg
+// breakpoint), where the score panel pushes the results below the fold
+const isNarrowScreen = () => window.innerWidth < 1024
 
 const isComplete = (scores: Scores) =>
   Object.values(scores).every(v => v !== null && v !== undefined)
