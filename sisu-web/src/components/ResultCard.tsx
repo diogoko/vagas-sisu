@@ -2,7 +2,7 @@ import { Card, CardContent } from './ui/card'
 import { ChanceBadge } from './ChanceBadge'
 import { cn, formatNumber, formatPercent } from '../lib/utils'
 import type { VacancyResult } from '../types'
-import { GRAU_LABELS, TURNO_LABELS, MODALIDADE_LABELS } from '../types'
+import { GRAU_LABELS, TURNO_LABELS, MODALIDADE_LABELS, SISU_EDITION } from '../types'
 
 interface ResultCardProps {
   result: VacancyResult
@@ -65,7 +65,7 @@ export function ResultCard({ result, showCalculatedScore = true }: ResultCardPro
               <p className="text-lg font-semibold">{formatNumber(notaCalculada)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Nota de Corte</p>
+              <p className="text-xs text-muted-foreground">Nota de Corte {SISU_EDITION}</p>
               <p className="text-lg font-semibold">{formatNumber(nc)}</p>
             </div>
           </div>
@@ -75,7 +75,9 @@ export function ResultCard({ result, showCalculatedScore = true }: ResultCardPro
         {showCalculatedScore && notaCalculada > 0 && (
           <div className={cn(
             "text-sm font-medium mb-3",
-            margem >= 0 ? "text-green-600" : "text-red-600"
+            // Ineligible: the margin is shown but neither good nor bad news
+            !atendeMinimos ? "text-muted-foreground"
+              : margem >= 0 ? "text-green-600" : "text-red-600"
           )}>
             Margem: {margem >= 0 ? '+' : ''}{formatNumber(margem)} ({formatPercent(margemPercent)})
           </div>
@@ -84,7 +86,7 @@ export function ResultCard({ result, showCalculatedScore = true }: ResultCardPro
         {/* No score - show cut-off only */}
         {(!showCalculatedScore || notaCalculada === 0) && (
           <div className="mb-3">
-            <p className="text-xs text-muted-foreground">Nota de Corte 2024</p>
+            <p className="text-xs text-muted-foreground">Nota de Corte {SISU_EDITION}</p>
             <p className="text-lg font-semibold">{formatNumber(nc)}</p>
           </div>
         )}
@@ -92,7 +94,7 @@ export function ResultCard({ result, showCalculatedScore = true }: ResultCardPro
         {/* Warning for minimum scores */}
         {showCalculatedScore && !atendeMinimos && notaCalculada > 0 && (
           <div className="text-xs text-orange-600 bg-orange-50 dark:bg-orange-950 px-2 py-1 rounded mb-3">
-            ⚠️ Nao atende aos requisitos minimos
+            ⚠️ Suas notas não atingem o mínimo exigido por esta vaga
           </div>
         )}
 

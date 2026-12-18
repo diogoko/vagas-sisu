@@ -8,6 +8,7 @@ import { useSavedScores } from './hooks/useSavedScores'
 import { useCalculator } from './hooks/useCalculator'
 import { useFilters } from './hooks/useFilters'
 import { debounce } from './lib/utils'
+import { SISU_EDITION } from './types'
 import type { Scores, SortOption } from './types'
 
 // Screens that get the mobile layout (`lg:hidden`, below Tailwind's lg
@@ -19,7 +20,10 @@ const isComplete = (scores: Scores) =>
 
 function App() {
   const { scores, setScores, saveEnabled, setSaveEnabled } = useSavedScores()
-  const [sortBy, setSortBy] = useState<SortOption>('chance')
+  // The order the user picked. "Melhor chance" needs all five scores: until
+  // then the list is shown by lowest cut-off, and it goes back to "Melhor
+  // chance" by itself once the scores are complete
+  const [sortPreference, setSortPreference] = useState<SortOption>('chance')
   // Saved scores that are already complete open the page with the panel collapsed
   const [scorePanelCollapsed, setScorePanelCollapsed] = useState(
     () => isComplete(scores) && isNarrowScreen()
@@ -32,6 +36,8 @@ function App() {
 
   // Check if scores are complete
   const hasCompleteScores = useMemo(() => isComplete(scores), [scores])
+  const sortBy: SortOption =
+    !hasCompleteScores && sortPreference === 'chance' ? 'notaCorte' : sortPreference
 
   // Debounced calculate function
   const debouncedCalculate = useMemo(
@@ -52,13 +58,6 @@ function App() {
   const autoCollapseScorePanel = useCallback(() => {
     if (isNarrowScreen()) setScorePanelCollapsed(true)
   }, [])
-
-  // Update sort to 'notaCorte' if no scores and current sort is 'chance'
-  useEffect(() => {
-    if (!hasCompleteScores && sortBy === 'chance') {
-      setSortBy('notaCorte')
-    }
-  }, [hasCompleteScores, sortBy])
 
   const toggleScorePanel = useCallback(() => {
     setScorePanelCollapsed(prev => !prev)
@@ -151,7 +150,7 @@ function App() {
               isCalculating={isCalculating}
               matchingCount={matchingCount}
               sortBy={sortBy}
-              onSortChange={setSortBy}
+              onSortChange={setSortPreference}
               hasScores={hasCompleteScores}
             />
           </div>
@@ -188,7 +187,7 @@ function App() {
               isCalculating={isCalculating}
               matchingCount={matchingCount}
               sortBy={sortBy}
-              onSortChange={setSortBy}
+              onSortChange={setSortPreference}
               hasScores={hasCompleteScores}
             />
           </div>
@@ -199,7 +198,7 @@ function App() {
       <footer className="border-t mt-8 py-4">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>
-            Dados baseados no SISU 2026. Esta ferramenta e apenas informativa.
+            Dados baseados no SISU {SISU_EDITION}. Esta ferramenta e apenas informativa.
           </p>
           <p className="mt-1">
             Verifique sempre as informacoes oficiais em{' '}

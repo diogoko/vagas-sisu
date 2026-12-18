@@ -33,6 +33,11 @@ const CHANCE_STYLES: Record<ChanceLevel, { bg: string; text: string; icon: strin
     text: 'text-white',
     icon: '🔴',
   },
+  'inelegivel': {
+    bg: 'bg-gray-600',
+    text: 'text-white',
+    icon: '⛔',
+  },
 }
 
 export function ChanceBadge({ level, className }: ChanceBadgeProps) {

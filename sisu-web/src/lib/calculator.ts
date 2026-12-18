@@ -170,8 +170,9 @@ export function processVacancies(
       const margem = notaCalculada - vacancy.nc
       const margemPercent = (margem / vacancy.nc) * 100
 
-      // Determine chance level
-      const chanceLevel = getChanceLevel(margemPercent)
+      // Determine chance level: below a minimum score the application is
+      // eliminated, so the margin says nothing about the chance
+      const chanceLevel: ChanceLevel = atendeMinimos ? getChanceLevel(margemPercent) : 'inelegivel'
 
       // Calculate competition ratio
       const concorrencia = vacancy.v > 0 ? vacancy.n / vacancy.v : 0
@@ -211,7 +212,8 @@ export function processVacancies(
   results.sort((a, b) => {
     switch (sortBy) {
       case 'chance':
-        // Sort by margin (highest chance first)
+        // Vacancies the user is eligible for first, then by margin (highest chance first)
+        if (a.atendeMinimos !== b.atendeMinimos) return a.atendeMinimos ? -1 : 1
         return b.margemPercent - a.margemPercent
       case 'notaCorte':
         // Sort by cut-off score (lowest first)

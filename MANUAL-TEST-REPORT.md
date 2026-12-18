@@ -23,7 +23,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 | 3. Cards se sobrepõem na lista | **Corrigido** no repositório (falta publicar) |
 | 4. "Salvar notas no navegador" não lembra quando é desligado | **Corrigido** no repositório (falta publicar) |
 | 5. Problemas no campo de nota | **Corrigido** no repositório (falta publicar) |
-| 6 a 9 | Pendentes |
+| 6. Informações enganosas no card | **Corrigido** no repositório (falta publicar) |
+| 7 a 9 | Pendentes |
 
 ---
 
@@ -183,11 +184,20 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 
   **Verificação** (build local + Playwright, com toques e teclas): no mobile, o painel fica aberto enquanto a última nota é digitada, e a nota fica 650. Trocar de campo não recolhe, tocar fora recolhe, e Tab para fora do painel recolhe (Tab só até o botão de salvar, não). Tocar no cabeçalho com um campo focado recolhe. Reabrir e editar notas completas não recolhe. Tocar no botão de salvar logo depois da última nota não recolhe e desliga o botão. Uma última nota inválida (`1200`) não recolhe. Ao recarregar com notas completas, o painel começa recolhido. No desktop, nunca recolhe. Sem erros no console. O mesmo teste sobre o site publicado falha logo no início (a nota fica 6).
 
-### 6. [Médio] Informações enganosas no card
+
+### 6. [Médio] Informações enganosas no card — ✅ CORRIGIDO
 
 - **Vagas que não atendem às notas mínimas** continuam com o selo "MUITO ALTA" e a margem em verde (`ResultCard.tsx:41`). O único sinal é um aviso pequeno em laranja (`:95`). Nesses casos o candidato é eliminado, então o selo deveria ser "INELEGÍVEL" (ou parecido), ou essas vagas deveriam ir para o fim da lista.
 - **"Nota de Corte 2024"** (`ResultCard.tsx:87`): os dados são de 2026.
 - **Ordenação não muda sozinha:** depois que as 5 notas são preenchidas, a lista continua em "Menor nota de corte" (`App.tsx:58` troca para essa ordem quando faltam notas, mas nada volta para "Melhor chance" depois). Isso acontece no desktop e no mobile.
+
+**Correção aplicada:**
+
+- **Vagas inelegíveis:** `processVacancies()` (`sisu-web/src/lib/calculator.ts`) dá o nível `'inelegivel'` a toda vaga em que alguma nota fica abaixo do mínimo, qualquer que seja a margem. O card mostra o selo cinza "⛔ INELEGÍVEL", a margem em cinza (nem verde nem vermelha) e o aviso "Suas notas não atingem o mínimo exigido por esta vaga". Em "Melhor chance", as vagas elegíveis vêm primeiro e as inelegíveis vão para o fim, cada grupo ordenado pela margem. As outras ordenações não mudam, porque o selo já identifica essas vagas.
+- **Ano da nota de corte:** o card mostra "Nota de Corte 2026", com e sem notas. O ano está numa constante só, `SISU_EDITION` em `sisu-web/src/types/index.ts`, usada também no rodapé.
+- **Ordenação:** o `App` guarda a ordenação escolhida pelo usuário (`'chance'` no início) e calcula a que é usada: enquanto faltam notas, "Melhor chance" vira "Menor nota de corte"; com as 5 notas, volta a ser "Melhor chance". Se o usuário escolheu outra ordenação, ela continua escolhida quando as notas mudam. O efeito que trocava a ordenação foi removido.
+
+**Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844), com as notas digitadas tecla por tecla e comparando com um cálculo independente sobre `public/data/`: sem notas, a ordenação é "Menor nota de corte", os cards dizem "Nota de Corte 2026" e o rodapé diz "SISU 2026"; ao completar as notas, a ordenação volta sozinha para "Melhor chance". Com a busca "unifesp" (492 vagas, das quais 44 inelegíveis para as notas usadas), a lista inteira foi percorrida: as 44 têm o selo "INELEGÍVEL", o aviso e a margem em cinza, e estão no fim, depois das 448 elegíveis; algumas tinham margem positiva e antes apareciam como "MUITO ALTA". Escolher "Menor concorrência", apagar uma nota e completá-la de novo mantém "Menor concorrência". Com "Melhor chance", apagar uma nota troca para "Menor nota de corte" e completá-la volta para "Melhor chance". Sem erros no console.
 
 ### 7. [Baixo] Acentuação ausente nos textos da interface
 
@@ -215,7 +225,8 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 2. ~~Carregar todos os arquivos de dados (item 2)~~ (feito); falta publicar.
 3. ~~Corrigir a sobreposição dos cards (item 3)~~ (feito); falta publicar.
 4. ~~Corrigir o botão de salvar (item 4), o campo de nota (item 5) e o painel que se recolhia no meio da digitação no mobile~~ (feito); falta publicar.
-5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).
+5. ~~Corrigir os cards enganosos (item 6)~~ (feito); falta publicar.
+6. Corrigir os textos (item 7) e a acessibilidade (item 8).
 
 ## Artefatos do teste
 

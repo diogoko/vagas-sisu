@@ -19,6 +19,9 @@ export const SCORE_LABELS: Record<ScoreKey, string> = {
   cienciasNatureza: 'Ciencias da Natureza',
 }
 
+// SISU edition of the data in public/data (cut-off scores, vacancies, weights)
+export const SISU_EDITION = 2026
+
 // Lookup table types (from public/data/lookups.json)
 export interface Institution {
   s: string  // Short name (sigla)
@@ -81,7 +84,9 @@ export interface VacancyResult extends Vacancy {
 }
 
 // Chance levels for visual indicators
-export type ChanceLevel = 'muito-alta' | 'alta' | 'boa' | 'razoavel' | 'arriscada'
+// 'inelegivel': the user's scores are below one of the vacancy's minimum
+// scores, so the application is eliminated whatever the margin
+export type ChanceLevel = 'muito-alta' | 'alta' | 'boa' | 'razoavel' | 'arriscada' | 'inelegivel'
 
 export const CHANCE_LABELS: Record<ChanceLevel, string> = {
   'muito-alta': 'MUITO ALTA',
@@ -89,6 +94,7 @@ export const CHANCE_LABELS: Record<ChanceLevel, string> = {
   'boa': 'BOA',
   'razoavel': 'RAZOAVEL',
   'arriscada': 'ARRISCADA',
+  'inelegivel': 'INELEGÍVEL',
 }
 
 // Grau (degree type) labels
