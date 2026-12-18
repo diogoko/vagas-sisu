@@ -8,12 +8,21 @@ import { useSavedScores } from './hooks/useSavedScores'
 import { useCalculator } from './hooks/useCalculator'
 import { useFilters } from './hooks/useFilters'
 import { debounce } from './lib/utils'
-import type { SortOption } from './types'
+import type { Scores, SortOption } from './types'
+
+// Narrow screens, where the score panel pushes the results below the fold
+const isNarrowScreen = () => window.innerWidth < 768
+
+const isComplete = (scores: Scores) =>
+  Object.values(scores).every(v => v !== null && v !== undefined)
 
 function App() {
   const { scores, setScores, saveEnabled, setSaveEnabled } = useSavedScores()
   const [sortBy, setSortBy] = useState<SortOption>('chance')
-  const [scorePanelCollapsed, setScorePanelCollapsed] = useState(false)
+  // Saved scores that are already complete open the page with the panel collapsed
+  const [scorePanelCollapsed, setScorePanelCollapsed] = useState(
+    () => isComplete(scores) && isNarrowScreen()
+  )
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
 
   const { vacancies, lookups, isLoading, loadProgress, error } = useVacancyData()
@@ -21,9 +30,7 @@ function App() {
   const { filters, setFilters, activeFilterCount, clearFilters } = useFilters()
 
   // Check if scores are complete
-  const hasCompleteScores = useMemo(() => {
-    return Object.values(scores).every(v => v !== null && v !== undefined)
-  }, [scores])
+  const hasCompleteScores = useMemo(() => isComplete(scores), [scores])
 
   // Debounced calculate function
   const debouncedCalculate = useMemo(
@@ -38,12 +45,12 @@ function App() {
     }
   }, [scores, filters, vacancies, lookups, sortBy, debouncedCalculate])
 
-  // Auto-collapse score panel when all scores are filled and on mobile
-  useEffect(() => {
-    if (hasCompleteScores && window.innerWidth < 768) {
-      setScorePanelCollapsed(true)
-    }
-  }, [hasCompleteScores])
+  // Called by the mobile ScorePanel once the user finishes filling the
+  // scores and leaves the panel: collapsing earlier, as soon as the last
+  // score existed, closed the panel after the first digit of that score
+  const autoCollapseScorePanel = useCallback(() => {
+    if (isNarrowScreen()) setScorePanelCollapsed(true)
+  }, [])
 
   // Update sort to 'notaCorte' if no scores and current sort is 'chance'
   useEffect(() => {
@@ -122,6 +129,7 @@ function App() {
             onSaveEnabledChange={setSaveEnabled}
             collapsed={scorePanelCollapsed}
             onToggleCollapse={toggleScorePanel}
+            onAutoCollapse={autoCollapseScorePanel}
           />
 
           {/* Filter button */}

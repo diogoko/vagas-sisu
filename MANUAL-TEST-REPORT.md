@@ -175,9 +175,13 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 
 **Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844), com as teclas digitadas uma a uma: vírgula e ponto; `1e3`, `-5`, `abc`, `650,5,1` e `,` (o texto fica, o erro aparece e a nota fica `null`); `1200` (erro de faixa, nota `null`, sem "(Completo)", o campo continua `1200` ao sair); corrigir para `700`; arrumação ao sair; campo vazio; recarregar a página. O painel escondido (mobile, no desktop) acompanha o visível, e fica vazio quando o visível tem um valor inválido. Sem erros no console. O mesmo teste rodado sobre o site publicado falha em 18 pontos só no desktop.
 
-**Problema relacionado encontrado durante a correção (não corrigido):**
+**Problema relacionado encontrado durante a correção — ✅ CORRIGIDO:**
 
-- **No mobile, o painel de notas se recolhe no meio da digitação.** O app recolhe o painel assim que as 5 notas existem (`App.tsx:41`). Como cada tecla já gera uma nota, ao digitar `650` na última nota que falta, o painel se recolhe depois do `6`. O campo some, o teclado fecha e a nota fica **6**. Isso foi reproduzido no site publicado (`linguagens: 6` no localStorage). Os testes anteriores usavam `fill()`, que preenche o campo de uma vez, por isso não pegaram o problema. **Sugestão:** recolher só quando o foco sair do painel de notas (ou nunca recolher sozinho).
+- **No mobile, o painel de notas se recolhia no meio da digitação.** O app recolhia o painel assim que as 5 notas existiam (efeito em `App.tsx`). Como cada tecla já gera uma nota, ao digitar `650` na última nota que faltava, o painel se recolhia depois do `6`. O campo sumia, o teclado fechava e a nota ficava **6**. Isso foi reproduzido no site publicado (`linguagens: 6` no localStorage). Os testes anteriores usavam `fill()`, que preenche o campo de uma vez, por isso não pegaram o problema.
+
+  **Correção aplicada:** o `ScorePanel` do mobile chama `onAutoCollapse` só quando o foco sai do painel, e só se as notas foram completadas enquanto o foco estava nele. Trocar de campo, tocar no botão de salvar ou digitar uma nota inválida não recolhe o painel. Abrir o painel de novo para editar notas que já estavam completas também não. Ao carregar a página com notas salvas completas, o painel já começa recolhido. Isso é feito no estado inicial, e não mais num efeito. O desktop continua sem recolher.
+
+  **Verificação** (build local + Playwright, com toques e teclas): no mobile, o painel fica aberto enquanto a última nota é digitada, e a nota fica 650. Trocar de campo não recolhe, tocar fora recolhe, e Tab para fora do painel recolhe (Tab só até o botão de salvar, não). Tocar no cabeçalho com um campo focado recolhe. Reabrir e editar notas completas não recolhe. Tocar no botão de salvar logo depois da última nota não recolhe e desliga o botão. Uma última nota inválida (`1200`) não recolhe. Ao recarregar com notas completas, o painel começa recolhido. No desktop, nunca recolhe. Sem erros no console. O mesmo teste sobre o site publicado falha logo no início (a nota fica 6).
 
 ### 6. [Médio] Informações enganosas no card
 
@@ -210,7 +214,7 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 1. ~~Corrigir a junção dos dados (item 1) e gerar os dados de novo~~ (feito); falta publicar.
 2. ~~Carregar todos os arquivos de dados (item 2)~~ (feito); falta publicar.
 3. ~~Corrigir a sobreposição dos cards (item 3)~~ (feito); falta publicar.
-4. ~~Corrigir o botão de salvar (item 4) e o campo de nota (item 5)~~ (feito); falta publicar. Corrigir o painel que se recolhe no meio da digitação no mobile (ver item 5).
+4. ~~Corrigir o botão de salvar (item 4), o campo de nota (item 5) e o painel que se recolhia no meio da digitação no mobile~~ (feito); falta publicar.
 5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).
 
 ## Artefatos do teste

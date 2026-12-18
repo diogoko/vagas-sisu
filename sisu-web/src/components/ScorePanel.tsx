@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { ScoreInput } from './ScoreInput'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import type { Scores, ScoreKey } from '../types'
@@ -11,6 +11,11 @@ interface ScorePanelProps {
   onSaveEnabledChange: (enabled: boolean) => void
   collapsed?: boolean
   onToggleCollapse?: () => void
+  /**
+   * Called when focus leaves the panel after the user completed the scores
+   * while in it. Not called while a score is still being typed.
+   */
+  onAutoCollapse?: () => void
 }
 
 const SCORE_KEYS: ScoreKey[] = [
@@ -28,6 +33,7 @@ export function ScorePanel({
   onSaveEnabledChange,
   collapsed = false,
   onToggleCollapse,
+  onAutoCollapse,
 }: ScorePanelProps) {
   const handleScoreChange = useCallback((key: ScoreKey, value: number | null) => {
     onScoresChange({ ...scores, [key]: value })
@@ -41,8 +47,38 @@ export function ScorePanel({
   const filledCount = Object.values(scores).filter(v => v !== null).length
   const isComplete = filledCount === 5
 
+  // Were the scores complete when focus entered the panel? Collapse only if
+  // the user completed them now, not after editing complete scores.
+  const completeOnFocusIn = useRef(true)
+  // A press inside the panel (the save switch, the header) also blurs the
+  // field, with no element taking the focus on touch browsers: that is not
+  // leaving the panel.
+  const pressedInPanel = useRef(false)
+
+  const handlePointerDown = useCallback(() => {
+    pressedInPanel.current = true
+  }, [])
+
+  const handleFocus = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
+    pressedInPanel.current = false
+    if (e.currentTarget.contains(e.relatedTarget)) return // moving between fields
+    completeOnFocusIn.current = isComplete
+  }, [isComplete])
+
+  const handleBlur = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget)) return // moving between fields
+    const pressed = pressedInPanel.current
+    pressedInPanel.current = false
+    if (pressed) return
+    if (isComplete && !completeOnFocusIn.current) onAutoCollapse?.()
+  }, [isComplete, onAutoCollapse])
+
   return (
-    <Card>
+    <Card
+      onFocus={onAutoCollapse && handleFocus}
+      onBlur={onAutoCollapse && handleBlur}
+      onPointerDown={onAutoCollapse && handlePointerDown}
+    >
       <CardHeader
         className="cursor-pointer select-none"
         onClick={onToggleCollapse}
