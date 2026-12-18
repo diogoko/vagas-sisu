@@ -155,17 +155,49 @@ function trimString(value) {
 }
 
 /**
+ * Normalizes an identifier code (CO_IES, CO_IES_CURSO) to digits only.
+ * Codes may come formatted with thousand separators (e.g. "15,402"), which
+ * would break joins between the two spreadsheets.
+ * @param {any} value - Raw code value
+ * @returns {string} Code containing only digits
+ */
+export function normalizeCodigo(value) {
+  return value === undefined || value === null ? '' : String(value).replace(/\D/g, '');
+}
+
+/**
+ * Creates the key used to join vagas and inscricoes records:
+ * institution code | course code | tipoConcorrencia | turno | campus | city.
+ * The campus is needed because some courses (e.g. semipresencial ones) share
+ * the same course code across several campuses, each with its own cut-off.
+ * @param {VagaOfertada|InscricaoNotaCorte} record - Vaga or Inscricao record
+ * @returns {string} Join key
+ */
+export function createJoinKey(record) {
+  return [
+    normalizeCodigo(record.instituicao.codigo),
+    normalizeCodigo(record.curso.codigo),
+    record.modalidade.tipoConcorrencia.trim(),
+    record.curso.turno,
+    record.campus.nome,
+    record.campus.municipio
+  ].join('|');
+}
+
+/**
  * Loads inscriptions and cut-off scores data
  * @param {string} [filePath] - Path to the xlsx file (default: portal-sisu-<SISU_YEAR>-inscricoes-e-nota-de-corte.xlsx)
  * @returns {InscricaoNotaCorte[]} Array of inscription records
  */
 export function loadInscricoesNotaCorte(filePath = INSCRICOES_FILE) {
-  const rawData = getSheetContent(filePath, 1);
+  // raw: true reads cell values instead of their display format, which adds
+  // thousand separators to codes and counts (e.g. 15402 → "15,402")
+  const rawData = getSheetContent(filePath, 1, { raw: true });
 
   return rawData.map(row => ({
     edicao: trimString(row.EDICAO),
     instituicao: {
-      codigo: trimString(row.CO_IES),
+      codigo: normalizeCodigo(row.CO_IES),
       nome: trimString(row.NO_IES),
       sigla: trimString(row.SG_IES),
       organizacaoAcademica: trimString(row.DS_ORGANIZACAO_ACADEMICA),
@@ -178,7 +210,7 @@ export function loadInscricoesNotaCorte(filePath = INSCRICOES_FILE) {
       regiao: trimString(row.DS_REGIAO_CAMPUS)
     },
     curso: {
-      codigo: trimString(row.CO_IES_CURSO),
+      codigo: normalizeCodigo(row.CO_IES_CURSO),
       nome: trimString(row.NO_CURSO),
       grau: trimString(row.DS_GRAU),
       turno: trimString(row.DS_TURNO)
@@ -201,12 +233,14 @@ export function loadInscricoesNotaCorte(filePath = INSCRICOES_FILE) {
  * @returns {VagaOfertada[]} Array of vacancy records
  */
 export function loadVagasOfertadas(filePath = VAGAS_FILE) {
-  const rawData = getSheetContent(filePath, 1);
+  // raw: true reads cell values instead of their display format, which adds
+  // thousand separators to codes and counts (e.g. 15402 → "15,402")
+  const rawData = getSheetContent(filePath, 1, { raw: true });
 
   return rawData.map(row => ({
     edicao: trimString(row.EDICAO),
     instituicao: {
-      codigo: trimString(row.CO_IES),
+      codigo: normalizeCodigo(row.CO_IES),
       nome: trimString(row.NO_IES),
       sigla: trimString(row.SG_IES),
       organizacaoAcademica: trimString(row.DS_ORGANIZACAO_ACADEMICA),
@@ -219,7 +253,7 @@ export function loadVagasOfertadas(filePath = VAGAS_FILE) {
       regiao: trimString(row.DS_REGIAO)
     },
     curso: {
-      codigo: trimString(row.CO_IES_CURSO),
+      codigo: normalizeCodigo(row.CO_IES_CURSO),
       nome: trimString(row.NO_CURSO),
       grau: trimString(row.DS_GRAU),
       turno: trimString(row.DS_TURNO)

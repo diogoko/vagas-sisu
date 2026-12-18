@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const logs = [];
+p.on('console', m => logs.push(`[${m.type()}] ${m.text()}`));
+p.on('pageerror', e => logs.push(`[pageerror] ${e.message}`));
+p.on('requestfailed', r => logs.push(`[reqfail] ${r.url()} ${r.failure()?.errorText}`));
+p.on('response', r => { if (r.status() >= 400) logs.push(`[http ${r.status()}] ${r.url()}`); });
+const t0 = Date.now();
+await p.goto('https://diogoko.github.io/vagas-sisu/', { waitUntil: 'domcontentloaded' });
+await p.waitForFunction(() => !document.body.innerText.includes('Carregando mais dados'), null, { timeout: 60000 }).catch(e => logs.push('timeout load'));
+console.log('load ms', Date.now() - t0);
+await p.waitForTimeout(1500);
+await p.screenshot({ path: 'screenshots/d-initial.png' });
+console.log((await p.innerText('body')).slice(0, 1500));
+console.log(logs.join('\n'));
+await b.close();

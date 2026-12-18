@@ -19,6 +19,8 @@ import {
   getCursos,
   getUFs,
   calcularEstatisticasNotaCorte,
+  normalizeCodigo,
+  createJoinKey,
   DataError
 } from '../sisu-data.js';
 
@@ -382,5 +384,71 @@ describe('Data Consistency', () => {
     for (const v of vagas) {
       assert(v.vagasOfertadas >= 0, `Negative vacancy count: ${v.vagasOfertadas}`);
     }
+  });
+});
+
+// ============================================
+// Join Key Tests
+// ============================================
+
+describe('normalizeCodigo', () => {
+  it('should strip thousand separators', () => {
+    assert.equal(normalizeCodigo('15,402'), '15402');
+    assert.equal(normalizeCodigo('1.419.755'), '1419755');
+  });
+
+  it('should convert numbers to strings', () => {
+    assert.equal(normalizeCodigo(1811), '1811');
+  });
+
+  it('should return empty string for missing values', () => {
+    assert.equal(normalizeCodigo(undefined), '');
+    assert.equal(normalizeCodigo(null), '');
+  });
+});
+
+describe('createJoinKey', () => {
+  const record = (instCodigo, cursoCodigo, campus = 'CAMPUS I') => ({
+    instituicao: { codigo: instCodigo },
+    curso: { codigo: cursoCodigo, turno: 'Integral' },
+    modalidade: { tipoConcorrencia: ' AC ' },
+    campus: { nome: campus, municipio: 'Cidade' }
+  });
+
+  it('should match codes with and without thousand separators', () => {
+    assert.equal(createJoinKey(record('1,811', '15,402')), createJoinKey(record('1811', '15402')));
+  });
+
+  it('should distinguish campuses of the same course', () => {
+    assert.notEqual(createJoinKey(record('1', '2', 'CAMPUS I')), createJoinKey(record('1', '2', 'CAMPUS II')));
+  });
+});
+
+describe('Join between vagas and inscricoes', () => {
+  it('should load codes containing only digits', () => {
+    for (const r of [...loadVagas(), ...loadInscricoes()]) {
+      assert.match(r.instituicao.codigo, /^\d+$/);
+      assert.match(r.curso.codigo, /^\d+$/);
+    }
+  });
+
+  it('should load inscription counts above 1000 as integers', () => {
+    const inscricoes = loadInscricoes();
+    assert(inscricoes.some(r => r.inscricoes >= 1000), 'Expected some vacancy with 1000+ inscriptions');
+    for (const r of inscricoes) {
+      assert(Number.isInteger(r.inscricoes), `Non-integer inscription count: ${r.inscricoes}`);
+    }
+  });
+
+  it('should have unique join keys in inscricoes', () => {
+    const inscricoes = loadInscricoes();
+    const keys = new Set(inscricoes.map(createJoinKey));
+    assert.equal(keys.size, inscricoes.length);
+  });
+
+  it('should find an inscricoes record for every vaga', () => {
+    const keys = new Set(loadInscricoes().map(createJoinKey));
+    const unmatched = loadVagas().filter(v => !keys.has(createJoinKey(v)));
+    assert.equal(unmatched.length, 0, `${unmatched.length} vagas without inscricoes record`);
   });
 });

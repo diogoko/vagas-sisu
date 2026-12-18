@@ -1,6 +1,7 @@
 import {
   loadInscricoes,
-  loadVagas
+  loadVagas,
+  createJoinKey
 } from './sisu-data.js';
 
 // ============ INPUT VALIDATION ============
@@ -245,20 +246,6 @@ function gerarResumoChance(margemPercent, atendeMinimos, inscricoes, vagas) {
   } else {
     return 'Muito baixa';
   }
-}
-
-/**
- * Creates a unique key for joining vagas and inscricoes
- * @param {Object} record - Vaga or Inscricao record
- * @returns {string} Unique key
- */
-function createJoinKey(record) {
-  return [
-    record.instituicao.codigo,
-    record.curso.codigo,
-    record.modalidade.tipoConcorrencia.trim(),
-    record.curso.turno
-  ].join('|');
 }
 
 /**

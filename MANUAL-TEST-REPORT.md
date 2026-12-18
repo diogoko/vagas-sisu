@@ -1,0 +1,176 @@
+# Relatório de Teste Manual — Vagas SISU (versão publicada)
+
+- **URL testada:** https://diogoko.github.io/vagas-sisu/
+- **Data:** 2026-12-18
+- **Ferramenta:** Playwright (Chromium headless)
+- **Viewports:** desktop 1440×900 e mobile 390×844 (touch, DPR 2)
+- **Escopo:** carregamento, entrada de notas, filtros, busca, ordenação, persistência, layout desktop e mobile
+
+## Resumo
+
+Os filtros, a busca e a ordenação estão corretos: todas as contagens batem com um cálculo independente feito sobre os JSON publicados. Não houve erros de JavaScript no console nem requisições com falha, e os dados carregaram em menos de 1 s.
+
+Mas há **dois defeitos graves nos dados**: o site mostra só **1.477 de 62.567 vagas** (cerca de 2%), e todas vêm de 9 instituições. Também há **problemas de layout**: os cards se sobrepõem na lista. O restante são problemas de comportamento, de texto e de acessibilidade.
+
+Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/data/` na data do teste.
+
+## Status das correções
+
+| Item | Status |
+|---|---|
+| 1. Falha na junção dos dados | **Corrigido** no repositório (falta publicar) |
+| 2 a 9 | Pendentes |
+
+---
+
+## Verificações que passaram
+
+As contagens da tela foram comparadas com um cálculo independente sobre os JSON publicados, usando a mesma lógica de `matchesFilters`.
+
+| Cenário | Tela | Esperado |
+|---|---|---|
+| Sem filtros | 1.477 | 1.477 |
+| UF = SP | 118 | 118 |
+| UF = SP + MG | 309 | 309 |
+| UF = AC (sem vagas, mostra estado vazio) | 0 | 0 |
+| Modalidade = Ampla | 198 | 198 |
+| Ampla + Licenciatura | 63 | 63 |
+| Ampla + Licenciatura + Noturno | 32 | 32 |
+| Depois de "Limpar filtros (3)" | 1.477 | 1.477 |
+| Busca "matematica" | 64 | 64 |
+| Busca "MATEMÁTICA" (ignora acentos e maiúsculas) | 64 | 64 |
+| Busca "sao carlos" (cidade) | 118 | 118 |
+| Busca "ufscar" (sigla) | 118 | 118 |
+| Busca "cuiabá" | 182 | 182 |
+| Busca "direito" | 99 | 99 |
+| Busca "  fisica  " (espaços nas pontas) | 53 | 53 |
+| Busca "xyzabc" (mostra estado vazio) | 0 | 0 |
+
+Outros itens verificados:
+- As ordenações (Melhor chance, Menor nota de corte, Menor concorrência, Nome do curso, Nome da instituição) reordenam a lista como esperado.
+- Com o filtro SP+MG, todos os cards visíveis eram de SP ou MG.
+- O painel de filtros do mobile abre e fecha (ao tocar fora dele ou no X). O botão "Filtros" mostra quantos filtros estão ativos e o "Limpar filtros (N)" aparece no fim do painel.
+- O mobile não tem rolagem horizontal (`scrollWidth` = 390).
+- Com o salvamento ligado, as notas persistem após recarregar a página.
+- O aviso "não atende aos requisitos mínimos" aparece quando a redação fica abaixo do mínimo.
+- Validação: letras são rejeitadas, o sinal "-" é ignorado e valores acima de 1000 mostram "Valor deve estar entre 0 e 1000".
+
+---
+
+## Problemas encontrados
+
+### 1. [Crítico] Cerca de 97% das vagas não aparecem (falha na junção dos dados) — ✅ CORRIGIDO
+
+**Sintoma:** só 1.477 resultados, todos de 9 instituições: UFAM (361), UFS (208), UFPI (193), UFMT (182), UFSCAR (118), UEL (117), UFV (110), UNB (107) e UFOP (81).
+
+**Causa:** `scripts/prepare-web-data.js:43` e `:99` juntam vagas com inscrições pela chave `instituicao.codigo | curso.codigo | tipoConcorrencia | turno`. No arquivo de inscrições, os códigos vêm formatados com separador de milhar:
+
+- `sisu-inscricoes-nota-corte.json`: `"curso.codigo": "15,402"` (60.672 de 62.567 linhas têm vírgula; 20.503 têm vírgula também no código da instituição)
+- `sisu-vagas-ofertadas.json`: `"curso.codigo": "1419755"`
+
+Quando a junção falha, `notaCorte` fica 0. O app descarta toda vaga com `nc === 0` em `sisu-web/src/lib/calculator.ts:151`.
+
+**Medição:**
+
+| Chave | Registros casados | Com nota de corte > 0 |
+|---|---|---|
+| Atual (códigos sem tratamento) | 1.805 | 1.477 |
+| Removendo `,` e `.` dos códigos | 62.567 | 46.937 |
+
+**Sugestão:** normalizar os códigos (remover tudo que não for dígito) antes de montar a chave. O ideal é fazer isso já na leitura do xlsx (`sisu-data.js`), porque a CLI (`sisu-search.js`) provavelmente tem o mesmo problema. Depois, gerar os dados de novo e publicar.
+
+**Correção aplicada:**
+
+- A causa real estava na leitura: `getSheetContent` devolvia o texto *formatado* das células (com separador de milhar). Os carregadores de `sisu-data.js` agora leem o valor da célula (`raw: true`), e os códigos passam por `normalizeCodigo()` (só dígitos).
+- A chave de junção ficou numa só função, `createJoinKey()` em `sisu-data.js`, usada pela CLI (`sisu-search.js`) e por `scripts/prepare-web-data.js`.
+- `prepare-web-data.js` agora informa quantas vagas foram juntadas e falha se houver chave duplicada nas inscrições.
+- Testes de regressão em `test/sisu-data.test.js`.
+- Os caches JSON e `sisu-web/public/data/*.json` foram gerados de novo.
+
+**Problemas relacionados encontrados durante a correção:**
+
+- **Inscrições ≥ 1000 lidas errado.** O mesmo formato de milhar afetava `QT_INSCRICAO`: em 1.652 linhas, `"1,402"` virava `1.402`, o que distorcia a concorrência (candidatos por vaga). A leitura com `raw: true` resolve.
+- **A chave não separava os campi.** Alguns cursos (por exemplo, semipresenciais do IFPB) usam o mesmo código de curso em vários campi, cada um com sua nota de corte. Havia 118 grupos de chaves repetidas (880 registros), e essas vagas recebiam a nota de outro campus. A chave agora inclui o nome do campus e o município, e ficou única.
+
+**Resultado:** 62.567 de 62.567 vagas casadas, **46.996** com nota de corte > 0 (antes: 1.477). Para chegar ao site, falta publicar; e as 2.567 vagas de `vagas-12.json` só aparecem depois do item 2.
+
+### 2. [Alto] O último arquivo de dados nunca é carregado
+
+`sisu-web/src/hooks/useVacancyData.ts:5` usa `CHUNK_COUNT = 12`, mas o script gera 13 arquivos (`vagas-0.json` a `vagas-12.json`). Os **2.567 registros** de `vagas-12.json` existem no site publicado (HTTP 200), mas o app nunca os pede.
+
+**Sugestão:** gerar um manifesto (por exemplo `data/manifest.json`, com o número de arquivos) no `prepare-web-data.js` e lê-lo no app, em vez de deixar o número fixo no código.
+
+### 3. [Alto] Cards se sobrepõem na lista de resultados
+
+`sisu-web/src/components/ResultsList.tsx:34` reserva uma altura fixa (`estimateSize: () => 220`) para cada card, sem medir a altura real. Com as notas preenchidas, o card mostra mais informação (Sua Nota, Margem) e fica **cerca de 30px mais alto** que o espaço reservado. Nos 9 cards visíveis medidos, todos passaram do limite. O card seguinte cobre a linha de rodapé (modalidade · tipo · vagas · cand/vaga), no desktop e no mobile. Cards com o aviso de notas mínimas ficam ainda mais altos.
+
+**Sugestão:** usar `measureElement` do `@tanstack/react-virtual` (com `ref={virtualizer.measureElement}` e `data-index` em cada item) e remover o `height` fixo do item.
+
+### 4. [Médio] "Salvar notas no navegador" não lembra quando é desligado
+
+Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a chave `sisu-save-scores-enabled` em vez de gravar `'false'`. Na carga (`:35`), `saved !== 'false'` dá `true` quando a chave não existe.
+
+**Reprodução:**
+1. Desligue o botão. O localStorage fica vazio.
+2. Recarregue a página. O botão aparece **ligado** de novo.
+3. Digite uma nota. Ela volta a ser gravada em `sisu-enem-scores`.
+
+**Sugestão:** gravar `localStorage.setItem(STORAGE_ENABLED_KEY, 'false')` ao desligar e apagar só as notas.
+
+### 5. [Médio] Problemas no campo de nota (`ScoreInput.tsx`)
+
+**a) Vírgula decimal descartada sem aviso.** A expressão regular em `:33` (`/^\d*\.?\d*$/`) não aceita vírgula, então o caractere é ignorado: digitar `650,5` vira `6505` e dá erro de faixa. Usuários brasileiros digitam vírgula naturalmente.
+
+| Digitado | Campo exibe | Erro |
+|---|---|---|
+| `650,5` | `6505` | sim |
+| `650.5` | `650.5` | não |
+| `1e3` | `13` | não |
+| `-5` | `5` | não |
+
+**b) Valor inválido usa o último valor válido.** Ao digitar `1200` tecla por tecla, o app recebe 1, 12 e 120. No 1200 ele só mostra o erro e **não atualiza a nota**. O cálculo continua com `120`, e o painel mostra "(Completo)" mesmo com o erro visível. Ao sair do campo, `handleBlur` (`:54`) troca o texto pelo último valor válido sem avisar o usuário (no teste, o campo voltou a mostrar `13`, valor de uma digitação anterior).
+
+**Sugestão:** aceitar vírgula (convertendo para ponto), passar `null` para o app quando o valor for inválido e não reescrever o campo ao sair dele quando houver erro.
+
+### 6. [Médio] Informações enganosas no card
+
+- **Vagas que não atendem às notas mínimas** continuam com o selo "MUITO ALTA" e a margem em verde (`ResultCard.tsx:41`). O único sinal é um aviso pequeno em laranja (`:95`). Nesses casos o candidato é eliminado, então o selo deveria ser "INELEGÍVEL" (ou parecido), ou essas vagas deveriam ir para o fim da lista.
+- **"Nota de Corte 2024"** (`ResultCard.tsx:87`): os dados são de 2026.
+- **Ordenação não muda sozinha:** depois que as 5 notas são preenchidas, a lista continua em "Menor nota de corte" (`App.tsx:58` troca para essa ordem quando faltam notas, mas nada volta para "Melhor chance" depois). Isso acontece no desktop e no mobile.
+
+### 7. [Baixo] Acentuação ausente nos textos da interface
+
+Exemplos: "Redacao", "Matematica", "Ciencias Humanas", "Ciencias da Natureza", "Ampla Concorrencia", "Bonus", "Tecnologico", "RAZOAVEL", "Menor concorrencia", "Nome da instituicao", placeholder "Curso, instituicao ou cidade...", "Nao atende aos requisitos minimos", "Preencha suas notas ... onde voce tem chance", rodapé "Esta ferramenta e apenas informativa" e "informacoes oficiais".
+
+Locais: `sisu-web/src/types/index.ts` (`SCORE_LABELS`, `CHANCE_LABELS`, `GRAU_LABELS`, `MODALIDADE_LABELS`, `SORT_LABELS`), `FilterPanel.tsx`, `ResultCard.tsx`, `ResultsList.tsx` e `App.tsx`.
+
+Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
+
+### 8. [Baixo] Acessibilidade
+
+- **Rótulos das notas soltos:** os rótulos não estão ligados aos campos (`ScoreInput.tsx:63`, falta `htmlFor`/`id`). `getByLabel('Linguagens')` encontra 0 elementos, então o leitor de tela não anuncia o nome do campo.
+- **Escape:** a tecla Esc não fecha o painel de filtros no mobile (só tocar fora ou no X).
+
+### 9. [Baixo] Layout no mobile
+
+- **Resultados muito abaixo:** sem notas preenchidas, o painel de notas ocupa a tela inteira e os resultados só aparecem depois de rolar. Quando as 5 notas são preenchidas o painel se recolhe sozinho, o que ajuda, mas o primeiro acesso fica pouco claro.
+- **Lista com rolagem própria:** a lista tem altura fixa (`h-[calc(100vh-280px)]`) e rola por dentro, então a página fica com duas rolagens.
+
+---
+
+## Prioridade sugerida
+
+1. ~~Corrigir a junção dos dados (item 1) e gerar os dados de novo~~ (feito); falta publicar.
+2. Carregar todos os arquivos de dados (item 2).
+3. Corrigir a sobreposição dos cards (item 3).
+4. Corrigir o botão de salvar e o campo de nota (itens 4 e 5).
+5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).
+
+## Artefatos do teste
+
+Os scripts Playwright e as capturas de tela estão em [`manual-test/`](manual-test/). As instruções para rodar estão no `README.md` dessa pasta.
+
+- `manual-test/t2.mjs`: filtros e busca comparados com o cálculo independente
+- `manual-test/t3.mjs`: validação, notas mínimas, persistência e mobile
+- `manual-test/t4.mjs`: painel de filtros do mobile e botão de salvar
+- `manual-test/screenshots/d-chance.png`, `d-minimos.png`, `m-scores.png`: mostram a sobreposição dos cards

@@ -8,7 +8,7 @@
  * 5. Pre-computing normalized (accent-free) search terms
  */
 
-import { loadVagasFromJson, loadInscricoesFromJson } from '../sisu-data.js';
+import { loadVagasFromJson, loadInscricoesFromJson, createJoinKey } from '../sisu-data.js';
 import { writeFileSync, mkdirSync } from 'fs';
 
 /**
@@ -40,12 +40,10 @@ console.log(`Loaded ${vagas.length} vagas and ${inscricoes.length} inscricoes`);
 // Create lookup map for inscricoes
 const inscMap = new Map();
 for (const insc of inscricoes) {
-  const key = [
-    insc.instituicao.codigo,
-    insc.curso.codigo,
-    insc.modalidade.tipoConcorrencia.trim(),
-    insc.curso.turno
-  ].join('|');
+  const key = createJoinKey(insc);
+  if (inscMap.has(key)) {
+    throw new Error(`Duplicate join key in inscricoes: ${key}`);
+  }
   inscMap.set(key, insc);
 }
 
@@ -94,15 +92,11 @@ console.log(`Unique locations: ${munList.length}`);
 
 // Build optimized vacancy records
 const optimizedVagas = [];
+let joinedCount = 0;
 
 for (const v of vagas) {
-  const key = [
-    v.instituicao.codigo,
-    v.curso.codigo,
-    v.modalidade.tipoConcorrencia.trim(),
-    v.curso.turno
-  ].join('|');
-  const insc = inscMap.get(key);
+  const insc = inscMap.get(createJoinKey(v));
+  if (insc) joinedCount++;
 
   // Skip if no cut-off score (no applicants last year)
   const notaCorte = insc?.notaCorte || 0;
@@ -145,6 +139,12 @@ for (const v of vagas) {
     // Inscricoes
     n: insc?.inscricoes || 0
   });
+}
+
+const withCutoff = optimizedVagas.filter(v => v.nc > 0).length;
+console.log(`Joined with inscricoes: ${joinedCount} of ${vagas.length} vagas (${withCutoff} with cut-off score)`);
+if (joinedCount < vagas.length) {
+  console.warn(`WARNING: ${vagas.length - joinedCount} vagas have no matching inscricoes record`);
 }
 
 // Create output directory
