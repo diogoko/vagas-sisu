@@ -184,6 +184,13 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 
   **Verificação** (build local + Playwright, com toques e teclas): no mobile, o painel fica aberto enquanto a última nota é digitada, e a nota fica 650. Trocar de campo não recolhe, tocar fora recolhe, e Tab para fora do painel recolhe (Tab só até o botão de salvar, não). Tocar no cabeçalho com um campo focado recolhe. Reabrir e editar notas completas não recolhe. Tocar no botão de salvar logo depois da última nota não recolhe e desliga o botão. Uma última nota inválida (`1200`) não recolhe. Ao recarregar com notas completas, o painel começa recolhido. No desktop, nunca recolhe. Sem erros no console. O mesmo teste sobre o site publicado falha logo no início (a nota fica 6).
 
+**Problema causado por essa correção, encontrado ao testar o item 6 — ✅ CORRIGIDO:**
+
+- **No mobile, o primeiro toque depois de digitar as notas se perdia.** O painel recolhia quando o foco saía dele, e o foco sai já no início do toque (no `mousedown`, antes do `mouseup` e do `click`). O painel encolhia, tudo abaixo dele subia (o botão "Filtros" foi de y=662 para y=189) e o toque terminava em outro elemento. Na prática, tocar em "Filtros" logo depois da última nota só recolhia o painel, e era preciso tocar de novo. Reproduzido com toque e com clique.
+
+  **Correção aplicada:** quando o foco sai do painel durante um toque ou clique, o `ScorePanel` espera o botão ser solto (`mouseup`, também o que o navegador gera para um toque) e só recolhe o painel depois do clique, com um `setTimeout(0)`. Assim o clique chega ao elemento tocado antes de o layout mudar. Ao sair pelo teclado (Tab), o painel recolhe na hora, como antes.
+
+  **Verificação** (build local + Playwright, mobile 390×844): o primeiro toque, e também o primeiro clique, em "Filtros" logo depois da última nota abre a folha de filtros, e o painel fica recolhido. O toque na ordenação chega a ela. Com o botão do mouse pressionado fora do painel, ele só recolhe quando o botão é solto. As regras anteriores continuam valendo: digitar a última nota não recolhe, nem trocar de campo, nem tocar no botão de salvar, nem editar notas que já estavam completas, nem uma última nota inválida. Tocar fora recolhe. Tab para fora recolhe (Tab só até o botão de salvar, não). Tocar no cabeçalho com um campo focado recolhe uma vez só. No desktop, nunca recolhe. Sem erros no console. O mesmo teste sobre o código anterior falha em 3 pontos (o toque e o clique em "Filtros" e o botão do mouse pressionado).
 
 ### 6. [Médio] Informações enganosas no card — ✅ CORRIGIDO
 

@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef } from 'react'
 import { ScoreInput } from './ScoreInput'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import type { Scores, ScoreKey } from '../types'
@@ -70,6 +70,50 @@ export function ScorePanel({
     pressedInPanel.current = false
   }, [])
 
+  // Is a mouse button down (also the compatibility mousedown of a tap)? Focus
+  // moves on mousedown, before mouseup and click: collapsing right then moves
+  // everything below the panel up, and the click lands on another element
+  // (tapping "Filtros" right after the last score did nothing).
+  const mouseIsDown = useRef(false)
+  const pendingCollapse = useRef<(() => void) | null>(null)
+
+  const cancelPendingCollapse = useCallback(() => {
+    if (!pendingCollapse.current) return
+    document.removeEventListener('mouseup', pendingCollapse.current, true)
+    pendingCollapse.current = null
+  }, [])
+
+  useEffect(() => {
+    if (!onAutoCollapse) return
+    const down = () => { mouseIsDown.current = true }
+    const up = () => { mouseIsDown.current = false }
+    document.addEventListener('mousedown', down, true)
+    document.addEventListener('mouseup', up, true)
+    return () => {
+      document.removeEventListener('mousedown', down, true)
+      document.removeEventListener('mouseup', up, true)
+      cancelPendingCollapse()
+    }
+  }, [onAutoCollapse, cancelPendingCollapse])
+
+  // Collapse once the press that took the focus away is over: after mouseup
+  // the browser sends the click, then the timeout runs. Leaving with the
+  // keyboard collapses right away.
+  const collapseAfterPress = useCallback(() => {
+    if (!onAutoCollapse) return
+    if (!mouseIsDown.current) {
+      onAutoCollapse()
+      return
+    }
+    cancelPendingCollapse()
+    const afterMouseUp = () => {
+      cancelPendingCollapse()
+      setTimeout(onAutoCollapse, 0)
+    }
+    pendingCollapse.current = afterMouseUp
+    document.addEventListener('mouseup', afterMouseUp, true)
+  }, [onAutoCollapse, cancelPendingCollapse])
+
   const handleFocus = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
     pressedInPanel.current = false
     if (e.currentTarget.contains(e.relatedTarget)) return // moving between fields
@@ -81,8 +125,8 @@ export function ScorePanel({
     const pressed = pressedInPanel.current
     pressedInPanel.current = false
     if (pressed) return
-    if (isComplete && !completeOnFocusIn.current) onAutoCollapse?.()
-  }, [isComplete, onAutoCollapse])
+    if (isComplete && !completeOnFocusIn.current) collapseAfterPress()
+  }, [isComplete, collapseAfterPress])
 
   return (
     <Card
