@@ -31,7 +31,9 @@ export function ResultsList({
   const virtualizer = useVirtualizer({
     count: results.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 220,
+    // Initial guess only: each item is measured after render (measureElement),
+    // since card height varies (user score, margin, minimum-score warning).
+    estimateSize: () => 240,
     overscan: 5,
   })
 
@@ -112,12 +114,13 @@ export function ResultsList({
             {items.map((virtualItem) => (
               <div
                 key={virtualItem.key}
+                data-index={virtualItem.index}
+                ref={virtualizer.measureElement}
                 style={{
                   position: 'absolute',
                   top: 0,
                   left: 0,
                   width: '100%',
-                  height: `${virtualItem.size}px`,
                   transform: `translateY(${virtualItem.start}px)`,
                 }}
                 className="p-2"

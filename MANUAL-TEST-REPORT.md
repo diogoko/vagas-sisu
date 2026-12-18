@@ -20,7 +20,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 |---|---|
 | 1. Falha na junção dos dados | **Corrigido** no repositório (falta publicar) |
 | 2. Último arquivo de dados não carregado | **Corrigido** no repositório (falta publicar) |
-| 3 a 9 | Pendentes |
+| 3. Cards se sobrepõem na lista | **Corrigido** no repositório (falta publicar) |
+| 4 a 9 | Pendentes |
 
 ---
 
@@ -110,11 +111,18 @@ Quando a junção falha, `notaCorte` fica 0. O app descarta toda vaga com `nc ==
 
 **Verificação** (build local com `vite preview` + Playwright): os 13 arquivos são pedidos (HTTP 200), a tela mostra **46.996** resultados sem filtros e **2.266** com UF = SP, iguais ao cálculo independente, sem erros no console.
 
-### 3. [Alto] Cards se sobrepõem na lista de resultados
+### 3. [Alto] Cards se sobrepõem na lista de resultados — ✅ CORRIGIDO
 
 `sisu-web/src/components/ResultsList.tsx:34` reserva uma altura fixa (`estimateSize: () => 220`) para cada card, sem medir a altura real. Com as notas preenchidas, o card mostra mais informação (Sua Nota, Margem) e fica **cerca de 30px mais alto** que o espaço reservado. Nos 9 cards visíveis medidos, todos passaram do limite. O card seguinte cobre a linha de rodapé (modalidade · tipo · vagas · cand/vaga), no desktop e no mobile. Cards com o aviso de notas mínimas ficam ainda mais altos.
 
 **Sugestão:** usar `measureElement` do `@tanstack/react-virtual` (com `ref={virtualizer.measureElement}` e `data-index` em cada item) e remover o `height` fixo do item.
+
+**Correção aplicada:**
+
+- Em `ResultsList.tsx`, cada item da lista tem `data-index` e `ref={virtualizer.measureElement}`, e não tem mais `height` fixo. O virtualizador mede a altura real de cada card (e volta a medir quando ela muda) e posiciona o seguinte logo abaixo.
+- `estimateSize` passou a ser só a estimativa inicial (240 px, mais perto da altura de um card com notas).
+
+**Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): sem notas, com as 5 notas, com redação baixa (aviso de notas mínimas), rolando até 200.000 px e depois de trocar a ordenação. Em todos os casos, **nenhum** card passou do espaço reservado e nenhum se sobrepôs ao seguinte. As alturas medidas variaram de 218 a 336 px, o que confirma que um valor fixo não serviria. Sem erros no console.
 
 ### 4. [Médio] "Salvar notas no navegador" não lembra quando é desligado
 
@@ -172,7 +180,7 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 
 1. ~~Corrigir a junção dos dados (item 1) e gerar os dados de novo~~ (feito); falta publicar.
 2. ~~Carregar todos os arquivos de dados (item 2)~~ (feito); falta publicar.
-3. Corrigir a sobreposição dos cards (item 3).
+3. ~~Corrigir a sobreposição dos cards (item 3)~~ (feito); falta publicar.
 4. Corrigir o botão de salvar e o campo de nota (itens 4 e 5).
 5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).
 
