@@ -4,21 +4,14 @@ import { FilterPanel } from './components/FilterPanel'
 import { FilterSheet } from './components/FilterSheet'
 import { ResultsList } from './components/ResultsList'
 import { useVacancyData } from './hooks/useVacancyData'
+import { useSavedScores } from './hooks/useSavedScores'
 import { useCalculator } from './hooks/useCalculator'
 import { useFilters } from './hooks/useFilters'
 import { debounce } from './lib/utils'
-import type { Scores, SortOption } from './types'
-
-const initialScores: Scores = {
-  redacao: null,
-  linguagens: null,
-  matematica: null,
-  cienciasHumanas: null,
-  cienciasNatureza: null,
-}
+import type { SortOption } from './types'
 
 function App() {
-  const [scores, setScores] = useState<Scores>(initialScores)
+  const { scores, setScores, saveEnabled, setSaveEnabled } = useSavedScores()
   const [sortBy, setSortBy] = useState<SortOption>('chance')
   const [scorePanelCollapsed, setScorePanelCollapsed] = useState(false)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
@@ -58,10 +51,6 @@ function App() {
       setSortBy('notaCorte')
     }
   }, [hasCompleteScores, sortBy])
-
-  const handleScoresChange = useCallback((newScores: Scores) => {
-    setScores(newScores)
-  }, [])
 
   const toggleScorePanel = useCallback(() => {
     setScorePanelCollapsed(prev => !prev)
@@ -128,7 +117,9 @@ function App() {
           {/* Score panel */}
           <ScorePanel
             scores={scores}
-            onScoresChange={handleScoresChange}
+            onScoresChange={setScores}
+            saveEnabled={saveEnabled}
+            onSaveEnabledChange={setSaveEnabled}
             collapsed={scorePanelCollapsed}
             onToggleCollapse={toggleScorePanel}
           />
@@ -164,7 +155,9 @@ function App() {
             {/* Score panel */}
             <ScorePanel
               scores={scores}
-              onScoresChange={handleScoresChange}
+              onScoresChange={setScores}
+              saveEnabled={saveEnabled}
+              onSaveEnabledChange={setSaveEnabled}
               collapsed={scorePanelCollapsed}
               onToggleCollapse={toggleScorePanel}
             />

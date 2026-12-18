@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { ScoreInput } from './ScoreInput'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import type { Scores, ScoreKey } from '../types'
 import { SCORE_LABELS } from '../types'
 
-const STORAGE_KEY = 'sisu-enem-scores'
-const STORAGE_ENABLED_KEY = 'sisu-save-scores-enabled'
-
 interface ScorePanelProps {
   scores: Scores
   onScoresChange: (scores: Scores) => void
+  saveEnabled: boolean
+  onSaveEnabledChange: (enabled: boolean) => void
   collapsed?: boolean
   onToggleCollapse?: () => void
 }
@@ -25,70 +24,19 @@ const SCORE_KEYS: ScoreKey[] = [
 export function ScorePanel({
   scores,
   onScoresChange,
+  saveEnabled,
+  onSaveEnabledChange,
   collapsed = false,
   onToggleCollapse,
 }: ScorePanelProps) {
-  const [saveEnabled, setSaveEnabled] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_ENABLED_KEY)
-      // Default to true if no preference saved
-      return saved !== 'false'
-    } catch {
-      return true
-    }
-  })
-
-  // Load saved scores on mount if saving is enabled
-  useEffect(() => {
-    if (saveEnabled) {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY)
-        if (saved) {
-          const parsed = JSON.parse(saved)
-          onScoresChange(parsed)
-        }
-      } catch {
-        // Ignore errors
-      }
-    }
-  // Only run on mount
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Save scores when they change and saving is enabled (only if there are real scores)
-  useEffect(() => {
-    const hasAnyScore = Object.values(scores).some(v => v !== null)
-    if (saveEnabled && hasAnyScore) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(scores))
-      } catch {
-        // Ignore errors
-      }
-    }
-  }, [scores, saveEnabled])
-
   const handleScoreChange = useCallback((key: ScoreKey, value: number | null) => {
     onScoresChange({ ...scores, [key]: value })
   }, [scores, onScoresChange])
 
   const handleToggleSave = useCallback((e: React.MouseEvent) => {
     e.stopPropagation() // Prevent card collapse
-    setSaveEnabled(prev => {
-      const newValue = !prev
-      try {
-        if (newValue) {
-          localStorage.setItem(STORAGE_ENABLED_KEY, 'true')
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(scores))
-        } else {
-          localStorage.removeItem(STORAGE_ENABLED_KEY)
-          localStorage.removeItem(STORAGE_KEY)
-        }
-      } catch {
-        // Ignore errors
-      }
-      return newValue
-    })
-  }, [scores])
+    onSaveEnabledChange(!saveEnabled)
+  }, [saveEnabled, onSaveEnabledChange])
 
   const filledCount = Object.values(scores).filter(v => v !== null).length
   const isComplete = filledCount === 5

@@ -21,7 +21,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 | 1. Falha na junção dos dados | **Corrigido** no repositório (falta publicar) |
 | 2. Último arquivo de dados não carregado | **Corrigido** no repositório (falta publicar) |
 | 3. Cards se sobrepõem na lista | **Corrigido** no repositório (falta publicar) |
-| 4 a 9 | Pendentes |
+| 4. "Salvar notas no navegador" não lembra quando é desligado | **Corrigido** no repositório (falta publicar) |
+| 5 a 9 | Pendentes |
 
 ---
 
@@ -124,7 +125,7 @@ Quando a junção falha, `notaCorte` fica 0. O app descarta toda vaga com `nc ==
 
 **Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): sem notas, com as 5 notas, com redação baixa (aviso de notas mínimas), rolando até 200.000 px e depois de trocar a ordenação. Em todos os casos, **nenhum** card passou do espaço reservado e nenhum se sobrepôs ao seguinte. As alturas medidas variaram de 218 a 336 px, o que confirma que um valor fixo não serviria. Sem erros no console.
 
-### 4. [Médio] "Salvar notas no navegador" não lembra quando é desligado
+### 4. [Médio] "Salvar notas no navegador" não lembra quando é desligado — ✅ CORRIGIDO
 
 Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a chave `sisu-save-scores-enabled` em vez de gravar `'false'`. Na carga (`:35`), `saved !== 'false'` dá `true` quando a chave não existe.
 
@@ -134,6 +135,17 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 3. Digite uma nota. Ela volta a ser gravada em `sisu-enem-scores`.
 
 **Sugestão:** gravar `localStorage.setItem(STORAGE_ENABLED_KEY, 'false')` ao desligar e apagar só as notas.
+
+**Causa adicional encontrada durante a correção:** `App.tsx` monta dois `ScorePanel` ao mesmo tempo (um para o mobile e outro para o desktop, e o CSS esconde um deles). Cada um tinha o próprio estado `saveEnabled` e o próprio efeito de salvar. Ao desligar o botão no painel visível, o painel escondido continuava ligado e voltava a gravar as notas a cada mudança, **mesmo sem recarregar a página**. Só gravar `'false'` não resolveria.
+
+**Correção aplicada:**
+
+- As notas e a preferência de salvar ficaram num só lugar, o hook `sisu-web/src/hooks/useSavedScores.ts`, usado pelo `App`. Os dois `ScorePanel` recebem `saveEnabled` e `onSaveEnabledChange` por props e não acessam mais o `localStorage`.
+- Desligar grava `sisu-save-scores-enabled = 'false'` e apaga as notas. Ligar grava `'true'` e salva as notas atuais.
+- As notas salvas são lidas na inicialização do estado (e não num efeito depois da primeira renderização). Valores fora de 0 a 1000 ou que não são números são descartados, e um JSON corrompido é ignorado.
+- Apagar todos os campos agora apaga as notas salvas. Antes elas voltavam na próxima visita.
+
+**Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): desligar grava `'false'` e apaga as notas; digitar com o botão desligado não grava nada, antes ou depois de recarregar; o botão continua desligado depois de recarregar; religar salva as notas atuais e elas voltam depois de recarregar; limpar os campos apaga as notas salvas; JSON corrompido e valores inválidos não quebram a página. Sem erros no console. O mesmo teste rodado sobre o código anterior falha em 16 pontos.
 
 ### 5. [Médio] Problemas no campo de nota (`ScoreInput.tsx`)
 
@@ -181,7 +193,7 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 1. ~~Corrigir a junção dos dados (item 1) e gerar os dados de novo~~ (feito); falta publicar.
 2. ~~Carregar todos os arquivos de dados (item 2)~~ (feito); falta publicar.
 3. ~~Corrigir a sobreposição dos cards (item 3)~~ (feito); falta publicar.
-4. Corrigir o botão de salvar e o campo de nota (itens 4 e 5).
+4. ~~Corrigir o botão de salvar (item 4)~~ (feito; falta publicar) e o campo de nota (item 5).
 5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).
 
 ## Artefatos do teste
