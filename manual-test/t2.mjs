@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 const R = new URL('../sisu-web/public/data/', import.meta.url).pathname;
 const L = JSON.parse(fs.readFileSync(R+'lookups.json'));
-let V = []; for (let i=0;i<12;i++) V = V.concat(JSON.parse(fs.readFileSync(`${R}vagas-${i}.json`)));
+const M = JSON.parse(fs.readFileSync(R+'manifest.json'));
+let V = []; for (let i=0;i<M.chunkCount;i++) V = V.concat(JSON.parse(fs.readFileSync(`${R}vagas-${i}.json`)));
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 function expected(f={}) {
   return V.filter(v => {

@@ -1,8 +1,14 @@
 import { useState, useEffect, useCallback } from 'react'
-import type { Vacancy, Lookups } from '../types'
+import type { Vacancy, Lookups, DataManifest } from '../types'
 
 const DATA_BASE_URL = import.meta.env.BASE_URL + 'data/'
-const CHUNK_COUNT = 12
+
+async function fetchJson<T>(file: string, errorMessage: string): Promise<T> {
+  // no-cache: revalidate with the server, so a new deploy never mixes old and new data files
+  const response = await fetch(`${DATA_BASE_URL}${file}`, { cache: 'no-cache' })
+  if (!response.ok) throw new Error(errorMessage)
+  return response.json()
+}
 
 interface UseVacancyDataReturn {
   vacancies: Vacancy[]
@@ -24,31 +30,32 @@ export function useVacancyData(): UseVacancyDataReturn {
       setIsLoading(true)
       setError(null)
 
-      // Load lookups first (required for everything)
-      const lookupsResponse = await fetch(`${DATA_BASE_URL}lookups.json`)
-      if (!lookupsResponse.ok) throw new Error('Failed to load lookups')
-      const lookupsData: Lookups = await lookupsResponse.json()
+      // Manifest and lookups first (required for everything)
+      const [manifest, lookupsData] = await Promise.all([
+        fetchJson<DataManifest>('manifest.json', 'Failed to load data manifest'),
+        fetchJson<Lookups>('lookups.json', 'Failed to load lookups'),
+      ])
+      const { chunkCount, totalRecords } = manifest
+      if (!Number.isInteger(chunkCount) || chunkCount < 1) {
+        throw new Error('Invalid data manifest')
+      }
+      // Progress steps: manifest+lookups, then one per chunk
+      const step = 1 / (chunkCount + 1)
       setLookups(lookupsData)
-      setLoadProgress(1 / (CHUNK_COUNT + 1))
+      setLoadProgress(step)
 
       // Load first chunk immediately
-      const firstChunkResponse = await fetch(`${DATA_BASE_URL}vagas-0.json`)
-      if (!firstChunkResponse.ok) throw new Error('Failed to load initial data')
-      const firstChunk: Vacancy[] = await firstChunkResponse.json()
+      const firstChunk = await fetchJson<Vacancy[]>('vagas-0.json', 'Failed to load initial data')
       setVacancies(firstChunk)
-      setLoadProgress(2 / (CHUNK_COUNT + 1))
+      setLoadProgress(2 * step)
 
       // Load remaining chunks in background
       const remainingChunks: Promise<Vacancy[]>[] = []
-      for (let i = 1; i < CHUNK_COUNT; i++) {
+      for (let i = 1; i < chunkCount; i++) {
         remainingChunks.push(
-          fetch(`${DATA_BASE_URL}vagas-${i}.json`)
-            .then(res => {
-              if (!res.ok) throw new Error(`Failed to load chunk ${i}`)
-              return res.json()
-            })
+          fetchJson<Vacancy[]>(`vagas-${i}.json`, `Failed to load chunk ${i}`)
             .then(data => {
-              setLoadProgress(prev => prev + (1 / (CHUNK_COUNT + 1)))
+              setLoadProgress(prev => prev + step)
               return data
             })
         )
@@ -57,6 +64,9 @@ export function useVacancyData(): UseVacancyDataReturn {
       // Wait for all chunks and combine
       const allChunks = await Promise.all(remainingChunks)
       const allVacancies = [firstChunk, ...allChunks].flat()
+      if (allVacancies.length !== totalRecords) {
+        throw new Error(`Incomplete data: loaded ${allVacancies.length} of ${totalRecords} records`)
+      }
       setVacancies(allVacancies)
       setLoadProgress(1)
       setIsLoading(false)

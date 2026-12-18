@@ -19,7 +19,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 | Item | Status |
 |---|---|
 | 1. Falha na junção dos dados | **Corrigido** no repositório (falta publicar) |
-| 2 a 9 | Pendentes |
+| 2. Último arquivo de dados não carregado | **Corrigido** no repositório (falta publicar) |
+| 3 a 9 | Pendentes |
 
 ---
 
@@ -92,13 +93,22 @@ Quando a junção falha, `notaCorte` fica 0. O app descarta toda vaga com `nc ==
 - **Inscrições ≥ 1000 lidas errado.** O mesmo formato de milhar afetava `QT_INSCRICAO`: em 1.652 linhas, `"1,402"` virava `1.402`, o que distorcia a concorrência (candidatos por vaga). A leitura com `raw: true` resolve.
 - **A chave não separava os campi.** Alguns cursos (por exemplo, semipresenciais do IFPB) usam o mesmo código de curso em vários campi, cada um com sua nota de corte. Havia 118 grupos de chaves repetidas (880 registros), e essas vagas recebiam a nota de outro campus. A chave agora inclui o nome do campus e o município, e ficou única.
 
-**Resultado:** 62.567 de 62.567 vagas casadas, **46.996** com nota de corte > 0 (antes: 1.477). Para chegar ao site, falta publicar; e as 2.567 vagas de `vagas-12.json` só aparecem depois do item 2.
+**Resultado:** 62.567 de 62.567 vagas casadas, **46.996** com nota de corte > 0 (antes: 1.477). Para chegar ao site, falta publicar (as 2.567 vagas de `vagas-12.json` dependiam do item 2, já corrigido).
 
-### 2. [Alto] O último arquivo de dados nunca é carregado
+### 2. [Alto] O último arquivo de dados nunca é carregado — ✅ CORRIGIDO
 
 `sisu-web/src/hooks/useVacancyData.ts:5` usa `CHUNK_COUNT = 12`, mas o script gera 13 arquivos (`vagas-0.json` a `vagas-12.json`). Os **2.567 registros** de `vagas-12.json` existem no site publicado (HTTP 200), mas o app nunca os pede.
 
 **Sugestão:** gerar um manifesto (por exemplo `data/manifest.json`, com o número de arquivos) no `prepare-web-data.js` e lê-lo no app, em vez de deixar o número fixo no código.
+
+**Correção aplicada:**
+
+- `scripts/prepare-web-data.js` grava `data/manifest.json` (`{"chunkCount": 13, "totalRecords": 62567}`) e apaga os `vagas-N.json` de execuções anteriores antes de gravar os novos, para não sobrar arquivo antigo se a base diminuir.
+- `useVacancyData.ts` lê o manifesto junto com `lookups.json` e não tem mais o número fixo. Depois de juntar os arquivos, confere se o total bate com `totalRecords` e mostra erro se não bater.
+- Os arquivos de dados são pedidos com `cache: 'no-cache'` (o navegador revalida com o servidor), para não misturar manifesto novo com arquivos antigos do cache depois de uma publicação.
+- `manual-test/t2.mjs` lia 12 arquivos fixos (repetia o defeito no cálculo de referência); agora usa o manifesto.
+
+**Verificação** (build local com `vite preview` + Playwright): os 13 arquivos são pedidos (HTTP 200), a tela mostra **46.996** resultados sem filtros e **2.266** com UF = SP, iguais ao cálculo independente, sem erros no console.
 
 ### 3. [Alto] Cards se sobrepõem na lista de resultados
 
@@ -161,7 +171,7 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 ## Prioridade sugerida
 
 1. ~~Corrigir a junção dos dados (item 1) e gerar os dados de novo~~ (feito); falta publicar.
-2. Carregar todos os arquivos de dados (item 2).
+2. ~~Carregar todos os arquivos de dados (item 2)~~ (feito); falta publicar.
 3. Corrigir a sobreposição dos cards (item 3).
 4. Corrigir o botão de salvar e o campo de nota (itens 4 e 5).
 5. Corrigir os cards enganosos (item 6), os textos (item 7) e a acessibilidade (item 8).

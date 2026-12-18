@@ -9,7 +9,7 @@
  */
 
 import { loadVagasFromJson, loadInscricoesFromJson, createJoinKey } from '../sisu-data.js';
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync, readdirSync, unlinkSync } from 'fs';
 
 /**
  * Normalizes text for search matching:
@@ -148,7 +148,13 @@ if (joinedCount < vagas.length) {
 }
 
 // Create output directory
-mkdirSync('sisu-web/public/data', { recursive: true });
+const OUT_DIR = 'sisu-web/public/data';
+mkdirSync(OUT_DIR, { recursive: true });
+
+// Remove chunk files from previous runs, so a smaller dataset leaves no stale chunks
+for (const file of readdirSync(OUT_DIR)) {
+  if (/^vagas-\d+\.json$/.test(file)) unlinkSync(`${OUT_DIR}/${file}`);
+}
 
 // Save lookup tables
 const lookups = {
@@ -156,12 +162,12 @@ const lookups = {
   cursos: cursoListWithNorm,
   municipios: munList
 };
-writeFileSync('sisu-web/public/data/lookups.json', JSON.stringify(lookups));
+writeFileSync(`${OUT_DIR}/lookups.json`, JSON.stringify(lookups));
 console.log(`Lookups: ${(JSON.stringify(lookups).length / 1024).toFixed(1)} KB`);
 
 // Save vacancies (compact JSON)
 const vagasJson = JSON.stringify(optimizedVagas);
-writeFileSync('sisu-web/public/data/vagas.json', vagasJson);
+writeFileSync(`${OUT_DIR}/vagas.json`, vagasJson);
 console.log(`Vagas: ${(vagasJson.length / 1024 / 1024).toFixed(2)} MB`);
 
 // Also create chunked version (5k records each)
@@ -170,10 +176,18 @@ const chunks = [];
 for (let i = 0; i < optimizedVagas.length; i += CHUNK_SIZE) {
   const chunk = optimizedVagas.slice(i, i + CHUNK_SIZE);
   const chunkIndex = Math.floor(i / CHUNK_SIZE);
-  writeFileSync(`sisu-web/public/data/vagas-${chunkIndex}.json`, JSON.stringify(chunk));
+  writeFileSync(`${OUT_DIR}/vagas-${chunkIndex}.json`, JSON.stringify(chunk));
   chunks.push(chunk.length);
 }
 console.log(`Created ${chunks.length} chunks: ${chunks.join(', ')} records each`);
+
+// Manifest tells the web app how many chunks to fetch (no hard-coded count in the app)
+const manifest = {
+  chunkCount: chunks.length,
+  totalRecords: optimizedVagas.length
+};
+writeFileSync(`${OUT_DIR}/manifest.json`, JSON.stringify(manifest));
+console.log(`Manifest: ${JSON.stringify(manifest)}`);
 
 // Calculate total size
 const totalSize =

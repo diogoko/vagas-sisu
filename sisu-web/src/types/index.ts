@@ -44,6 +44,12 @@ export interface Lookups {
   municipios: Municipality[]
 }
 
+// Data manifest (from public/data/manifest.json, written by scripts/prepare-web-data.js)
+export interface DataManifest {
+  chunkCount: number    // Number of vagas-N.json files (vagas-0 .. vagas-{chunkCount-1})
+  totalRecords: number  // Total vacancy records across all chunks
+}
+
 // Vacancy record (from public/data/vagas-*.json)
 export interface Vacancy {
   i: number     // Institution index
