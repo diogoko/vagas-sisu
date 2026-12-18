@@ -41,6 +41,11 @@ const INSCRICOES_JSON = 'sisu-inscricoes-nota-corte.json';
 const VAGAS_JSON = 'sisu-vagas-ofertadas.json';
 const COMBINED_JSON = 'sisu-data-combined.json';
 
+// Bump when the shape or parsing of exported records changes, so caches written
+// by an older loader are rejected instead of silently used. Version 2: codes and
+// counts read as raw cell values (no thousand separators, e.g. "15,402" / 15.402).
+const JSON_CACHE_FORMAT_VERSION = 2;
+
 /**
  * @typedef {Object} Instituicao
  * @property {string} codigo - Institution code (CO_IES)
@@ -502,6 +507,7 @@ export function exportInscricoesToJson(outputPath = INSCRICOES_JSON, xlsxPath = 
 
   const metadata = {
     exportedAt: new Date().toISOString(),
+    formatVersion: JSON_CACHE_FORMAT_VERSION,
     sourceFile: xlsxPath,
     recordCount: data.length,
     edicao: data[0]?.edicao || 'unknown'
@@ -527,6 +533,7 @@ export function exportVagasToJson(outputPath = VAGAS_JSON, xlsxPath = VAGAS_FILE
 
   const metadata = {
     exportedAt: new Date().toISOString(),
+    formatVersion: JSON_CACHE_FORMAT_VERSION,
     sourceFile: xlsxPath,
     recordCount: data.length,
     edicao: data[0]?.edicao || 'unknown'
@@ -552,6 +559,7 @@ export function exportAllToJson(outputPath = COMBINED_JSON, options = {}) {
 
   const metadata = {
     exportedAt: new Date().toISOString(),
+    formatVersion: JSON_CACHE_FORMAT_VERSION,
     edicao: inscricoes[0]?.edicao || 'unknown',
     inscricoes: {
       sourceFile: INSCRICOES_FILE,
@@ -595,6 +603,21 @@ export function exportToSeparateJsonFiles(inscricoesPath = INSCRICOES_JSON, vaga
 // ============ JSON IMPORT FUNCTIONS ============
 
 /**
+ * Rejects JSON caches exported by an older version of the loader
+ * @param {Object} parsed - Parsed JSON cache
+ * @param {string} jsonPath - JSON file path (for the error message)
+ * @throws {DataError} If the cache format version does not match
+ */
+function checkCacheFormat(parsed, jsonPath) {
+  if (parsed.metadata?.formatVersion !== JSON_CACHE_FORMAT_VERSION) {
+    throw new DataError(
+      `Outdated JSON cache: ${jsonPath} (format ${parsed.metadata?.formatVersion ?? 1}, expected ${JSON_CACHE_FORMAT_VERSION}). ` +
+      'Regenerate it with exportToSeparateJsonFiles().'
+    );
+  }
+}
+
+/**
  * Loads inscriptions data from JSON file (faster than xlsx)
  * @param {string} [jsonPath] - JSON file path (default: sisu-inscricoes-nota-corte.json)
  * @returns {InscricaoNotaCorte[]} Array of inscription records
@@ -611,6 +634,7 @@ export function loadInscricoesFromJson(jsonPath = INSCRICOES_JSON) {
     if (!parsed.data || !Array.isArray(parsed.data)) {
       throw new DataError(`Invalid JSON structure: expected { data: [...] }`);
     }
+    checkCacheFormat(parsed, jsonPath);
     return parsed.data;
   } catch (error) {
     if (error instanceof DataError) throw error;
@@ -635,6 +659,7 @@ export function loadVagasFromJson(jsonPath = VAGAS_JSON) {
     if (!parsed.data || !Array.isArray(parsed.data)) {
       throw new DataError(`Invalid JSON structure: expected { data: [...] }`);
     }
+    checkCacheFormat(parsed, jsonPath);
     return parsed.data;
   } catch (error) {
     if (error instanceof DataError) throw error;

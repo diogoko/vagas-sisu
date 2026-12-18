@@ -260,6 +260,9 @@ function joinVagasInscricoes() {
   const inscricoesMap = new Map();
   for (const insc of inscricoes) {
     const key = createJoinKey(insc);
+    if (inscricoesMap.has(key)) {
+      throw new Error(`Duplicate join key in inscricoes: ${key}`);
+    }
     inscricoesMap.set(key, insc);
   }
 

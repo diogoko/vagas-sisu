@@ -36,7 +36,7 @@ export function useVacancyData(): UseVacancyDataReturn {
         fetchJson<Lookups>('lookups.json', 'Failed to load lookups'),
       ])
       const { chunkCount, totalRecords } = manifest
-      if (!Number.isInteger(chunkCount) || chunkCount < 1) {
+      if (!Number.isInteger(chunkCount) || chunkCount < 1 || !Number.isInteger(totalRecords)) {
         throw new Error('Invalid data manifest')
       }
       // Progress steps: manifest+lookups, then one per chunk

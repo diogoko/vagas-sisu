@@ -59,7 +59,9 @@ await cb('AC').check(); await check('UF=AC', {ufs:['AC']}); await p.screenshot({
 for (const s of ['notaCorte','concorrencia','curso','instituicao','chance']) { await p.locator('.lg\\:grid select').selectOption(s); await p.waitForTimeout(700); const h = await p.locator('.lg\\:grid .virtual-list h3').evaluateAll(e=>e.slice(0,4).map(x=>x.innerText)); const pp = await p.locator('.lg\\:grid .virtual-list h3 + p').evaluateAll(e=>e.slice(0,4).map(x=>x.innerText)); console.log('sort',s,h.map((x,i)=>x+' @'+pp[i]).join(' ; ')); }
 // overlap check in virtual list
 await search.fill('');
-const boxes = await p.locator('.lg\\:grid .virtual-list [data-slot=card], .lg\\:grid .virtual-list .rounded-lg').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); const par=e.parentElement.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, slotBottom: par.bottom, overflow: r.bottom - par.bottom }; }));
-console.log('cards visíveis:', boxes.length, 'cards que extrapolam o slot de 220px:', boxes.filter(b => b.overflow > 1).length, boxes.slice(0,6).map(b=>Math.round(b.overflow)));
+const boxes = await p.locator('.lg\\:grid .virtual-list > div > div').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }).sort((a, b) => a.top - b.top));
+// Each slot must end at or before the next one starts (overlap > 1px means cards overlap)
+const overlaps = boxes.slice(1).map((b, i) => boxes[i].bottom - b.top);
+console.log('slots visíveis:', boxes.length, 'slots sobrepostos:', overlaps.filter(o => o > 1).length, overlaps.slice(0,6).map(Math.round));
 console.log('errors:', errs);
 await b.close();
