@@ -4,6 +4,8 @@ import { cn } from "../../lib/utils"
 interface SheetContextValue {
   open: boolean
   setOpen: (open: boolean) => void
+  /** Id of the SheetTitle, which names the dialog */
+  titleId: string
 }
 
 const SheetContext = React.createContext<SheetContextValue | null>(null)
@@ -24,9 +26,10 @@ const Sheet = ({ children, open: controlledOpen, onOpenChange }: SheetProps) => 
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false)
   const open = controlledOpen ?? uncontrolledOpen
   const setOpen = onOpenChange ?? setUncontrolledOpen
+  const titleId = React.useId()
 
   return (
-    <SheetContext.Provider value={{ open, setOpen }}>
+    <SheetContext.Provider value={{ open, setOpen, titleId }}>
       {children}
     </SheetContext.Provider>
   )
@@ -38,21 +41,27 @@ interface SheetTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement
 
 const SheetTrigger = React.forwardRef<HTMLButtonElement, SheetTriggerProps>(
   ({ children, asChild, onClick, ...props }, ref) => {
-    const { setOpen } = useSheet()
+    const { open, setOpen } = useSheet()
 
     const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
       onClick?.(e)
       setOpen(true)
     }
 
+    const a11yProps = {
+      'aria-haspopup': 'dialog' as const,
+      'aria-expanded': open,
+    }
+
     if (asChild && React.isValidElement(children)) {
-      return React.cloneElement(children as React.ReactElement<{ onClick?: typeof handleClick }>, {
-        onClick: handleClick,
-      })
+      return React.cloneElement(
+        children as React.ReactElement<{ onClick?: typeof handleClick } & typeof a11yProps>,
+        { onClick: handleClick, ...a11yProps },
+      )
     }
 
     return (
-      <button ref={ref} onClick={handleClick} {...props}>
+      <button ref={ref} onClick={handleClick} {...a11yProps} {...props}>
         {children}
       </button>
     )
@@ -83,9 +92,74 @@ interface SheetContentProps extends React.HTMLAttributes<HTMLDivElement> {
   side?: 'top' | 'bottom' | 'left' | 'right'
 }
 
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+/** Keeps Tab and Shift+Tab inside the sheet, as in any modal dialog */
+function trapTab(e: KeyboardEvent, container: HTMLElement) {
+  const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE))
+    .filter(el => el.getClientRects().length > 0) // skip hidden elements
+  if (focusable.length === 0) {
+    e.preventDefault()
+    return
+  }
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+  const inside = container.contains(active)
+  if (e.shiftKey && (!inside || active === first || active === container)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (!inside || active === last)) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
 const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
   ({ className, children, side = 'right', ...props }, ref) => {
-    const { open, setOpen } = useSheet()
+    const { open, setOpen, titleId } = useSheet()
+    const contentRef = React.useRef<HTMLDivElement | null>(null)
+
+    const setRefs = React.useCallback((node: HTMLDivElement | null) => {
+      contentRef.current = node
+      if (typeof ref === 'function') ref(node)
+      else if (ref) ref.current = node
+    }, [ref])
+
+    // The parent may pass a new onOpenChange on each render: reading it here
+    // keeps the effect below from running again (and moving the focus) then.
+    const close = React.useEffectEvent(() => setOpen(false))
+
+    React.useEffect(() => {
+      if (!open) return
+      // Focus the sheet itself, not its first field: on mobile, focusing the
+      // search field would open the keyboard over the filters.
+      const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      contentRef.current?.focus()
+
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          // Also keeps a search field from clearing itself on Escape
+          e.preventDefault()
+          close()
+        } else if (e.key === 'Tab' && contentRef.current) {
+          trapTab(e, contentRef.current)
+        }
+      }
+      document.addEventListener('keydown', handleKeyDown)
+      return () => {
+        document.removeEventListener('keydown', handleKeyDown)
+        // Back to where the user was (the "Filtros" button)
+        if (opener?.isConnected) opener.focus()
+      }
+    }, [open])
 
     React.useEffect(() => {
       if (open) {
@@ -117,9 +191,13 @@ const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
         />
         {/* Sheet content */}
         <div
-          ref={ref}
+          ref={setRefs}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
           className={cn(
-            "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out duration-300 overflow-y-auto",
+            "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out duration-300 overflow-y-auto focus:outline-none",
             sideStyles[side],
             className
           )}
@@ -128,6 +206,7 @@ const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
           {children}
           <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
             <svg
+              aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
               width="24"
               height="24"
@@ -167,13 +246,17 @@ SheetHeader.displayName = "SheetHeader"
 const SheetTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h2
-    ref={ref}
-    className={cn("text-lg font-semibold text-foreground", className)}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  const { titleId } = useSheet()
+  return (
+    <h2
+      ref={ref}
+      id={titleId}
+      className={cn("text-lg font-semibold text-foreground", className)}
+      {...props}
+    />
+  )
+})
 SheetTitle.displayName = "SheetTitle"
 
 const SheetDescription = React.forwardRef<

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useId } from 'react'
 import { Input } from './ui/input'
 import { cn } from '../lib/utils'
 import { formatScore, parseScore } from '../lib/score'
@@ -11,6 +11,9 @@ interface ScoreInputProps {
 }
 
 export function ScoreInput({ label, value, onChange, placeholder = '0-1000' }: ScoreInputProps) {
+  // Two panels are on the page at once (mobile and desktop): ids must differ
+  const inputId = useId()
+  const errorId = useId()
   // The field keeps the text exactly as typed; the score is derived from it
   const [inputValue, setInputValue] = useState(() => formatScore(value))
   const [prevValue, setPrevValue] = useState(value)
@@ -43,11 +46,12 @@ export function ScoreInput({ label, value, onChange, placeholder = '0-1000' }: S
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium text-foreground">
+      <label htmlFor={inputId} className="text-sm font-medium text-foreground">
         {label}
       </label>
       <div className="relative">
         <Input
+          id={inputId}
           type="text"
           inputMode="decimal"
           value={inputValue}
@@ -55,6 +59,7 @@ export function ScoreInput({ label, value, onChange, placeholder = '0-1000' }: S
           onBlur={handleBlur}
           placeholder={placeholder}
           aria-invalid={error !== null}
+          aria-describedby={error !== null ? errorId : undefined}
           className={cn(
             "h-12 text-lg pr-8",
             error !== null && "border-destructive focus-visible:ring-destructive",
@@ -62,7 +67,7 @@ export function ScoreInput({ label, value, onChange, placeholder = '0-1000' }: S
           )}
         />
         {value !== null && error === null && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
@@ -70,7 +75,7 @@ export function ScoreInput({ label, value, onChange, placeholder = '0-1000' }: S
         )}
       </div>
       {error !== null && (
-        <span className="text-xs text-destructive">
+        <span id={errorId} className="text-xs text-destructive">
           {error}
         </span>
       )}

@@ -143,7 +143,7 @@ export function ScorePanel({
       >
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg flex items-center gap-2">
-            <span className="text-xl">📊</span>
+            <span className="text-xl" aria-hidden="true">📊</span>
             Suas Notas do ENEM
             {isComplete && (
               <span className="text-green-500 text-sm font-normal">
@@ -155,8 +155,10 @@ export function ScorePanel({
             <button
               className="text-muted-foreground hover:text-foreground transition-colors"
               aria-label={collapsed ? 'Expandir' : 'Recolher'}
+              aria-expanded={!collapsed}
             >
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 width="20"
                 height="20"

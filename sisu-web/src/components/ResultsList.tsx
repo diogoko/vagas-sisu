@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ResultCard } from './ResultCard'
 import { Select } from './ui/select'
@@ -27,6 +27,8 @@ export function ResultsList({
   hasScores,
 }: ResultsListProps) {
   const parentRef = useRef<HTMLDivElement>(null)
+  // Two lists are on the page at once (mobile and desktop): ids must differ
+  const sortId = useId()
 
   const virtualizer = useVirtualizer({
     count: results.length,
@@ -60,11 +62,12 @@ export function ResultsList({
         </div>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="sort" className="text-sm text-muted-foreground hidden sm:inline">
+          {/* Visually hidden on small screens, but still names the select */}
+          <label htmlFor={sortId} className="text-sm text-muted-foreground sr-only sm:not-sr-only">
             Ordenar:
           </label>
           <Select
-            id="sort"
+            id={sortId}
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value as SortOption)}
             className="w-auto min-w-[150px]"

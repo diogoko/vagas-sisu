@@ -36,6 +36,7 @@ export function FilterPanel({
         <CardContent>
           <Input
             type="search"
+            aria-label="Buscar curso, instituição ou cidade"
             placeholder="Curso, instituição ou cidade..."
             value={filters.searchText}
             onChange={(e) => onFilterChange({ ...filters, searchText: e.target.value })}

@@ -31,6 +31,7 @@ export function FilterSheet({
       <SheetTrigger asChild>
         <Button variant="outline" className="gap-2">
           <svg
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             width="18"
             height="18"
@@ -54,7 +55,7 @@ export function FilterSheet({
       <SheetContent side="bottom" className="h-[85vh]">
         <SheetHeader className="mb-4">
           <SheetTitle className="flex items-center gap-2">
-            <span>🔍</span>
+            <span aria-hidden="true">🔍</span>
             Filtros
           </SheetTitle>
         </SheetHeader>

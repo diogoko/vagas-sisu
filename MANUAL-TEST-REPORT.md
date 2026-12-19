@@ -25,7 +25,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 | 5. Problemas no campo de nota | **Corrigido** no repositório (falta publicar) |
 | 6. Informações enganosas no card | **Corrigido** no repositório (falta publicar) |
 | 7. Acentuação ausente nos textos da interface | **Corrigido** no repositório (falta publicar) |
-| 8 e 9 | Pendentes |
+| 8. Acessibilidade | **Corrigido** no repositório (falta publicar) |
+| 9 | Pendente |
 
 ---
 
@@ -228,10 +229,23 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 
 **Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): os rótulos das notas, as ordenações, os filtros (no mobile, dentro do painel de filtros), o placeholder da busca e o rodapé aparecem com acento. Com a busca "fmp" (todas as vagas com 1 vaga) e as notas preenchidas, os cards dizem "1 vaga", e com "ufscar" o plural continua. Uma varredura do texto visível, dos placeholders, das dicas e das opções da ordenação não encontrou nenhuma das palavras sem acento listadas acima. Simulando falhas (manifesto inacessível, um arquivo de vagas inacessível, JSON inválido e total que não bate), a tela de erro mostra a mensagem em português. Sem erros no console. O mesmo teste rodado sobre o código anterior falha em 34 pontos.
 
-### 8. [Baixo] Acessibilidade
+### 8. [Baixo] Acessibilidade — ✅ CORRIGIDO
 
 - **Rótulos das notas soltos:** os rótulos não estão ligados aos campos (`ScoreInput.tsx:63`, falta `htmlFor`/`id`). `getByLabel('Linguagens')` encontra 0 elementos, então o leitor de tela não anuncia o nome do campo.
 - **Escape:** a tecla Esc não fecha o painel de filtros no mobile (só tocar fora ou no X).
+
+**Correção aplicada:**
+
+- **Rótulos das notas:** cada `ScoreInput` gera o `id` do campo com `useId()` e o rótulo usa `htmlFor`. Como há dois painéis de notas na página (mobile e desktop), um `id` fixo se repetiria. A mensagem de erro fica ligada ao campo por `aria-describedby`, e o leitor de tela a lê junto com o nome. O ícone de "válido" ficou oculto para o leitor de tela.
+- **Painel de filtros (`ui/sheet.tsx`):** Esc fecha o painel. O painel agora é um diálogo (`role="dialog"`, `aria-modal`, com o nome "Filtros", que vem do título). Ao abrir, o foco vai para o painel (e não para a busca, para o teclado do celular não abrir por cima dos filtros). Tab e Shift+Tab ficam dentro do painel. Ao fechar (por Esc, toque fora ou X), o foco volta para o botão "Filtros". O botão informa que abre um diálogo e se ele está aberto (`aria-haspopup`, `aria-expanded`).
+- Esc com o foco na busca fecha o painel sem apagar o texto digitado (o navegador apagaria o campo de busca no Esc).
+- O campo de busca recebeu o nome "Buscar curso, instituição ou cidade" (antes só tinha o placeholder). O botão de recolher o painel de notas informa se ele está aberto (`aria-expanded`). Os emojis e ícones dos títulos e botões ficaram ocultos para o leitor de tela, e o diálogo se chama "Filtros", e não "🔍 Filtros".
+
+**Problema relacionado encontrado durante a correção:**
+
+- **`id="sort"` repetido.** A lista de resultados também é montada duas vezes (mobile e desktop), e as duas tinham `id="sort"` na ordenação. O rótulo "Ordenar:" do desktop apontava para a ordenação do mobile, que fica escondida, e a ordenação visível ficava sem nome. No mobile, o rótulo tinha `display: none` e também não dava nome. O `id` agora vem de `useId()`, e no mobile o rótulo fica só para o leitor de tela (`sr-only`).
+
+**Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): os cinco campos de nota são encontrados pelo nome (`getByRole('textbox', { name })` e `getByLabel`), e clicar no rótulo foca o campo do painel visível. Não há `id` repetido na página. Com `1200`, o campo tem `aria-invalid` e é descrito pela mensagem de erro, e com `700` a descrição sai. A ordenação visível se chama "Ordenar:" nos dois layouts, e a busca tem nome. No mobile: o foco vai para o painel ao abrir; Esc fecha e devolve o foco ao botão "Filtros"; Esc na busca fecha e mantém "direito"; Shift+Tab a partir do painel vai para "Fechar", e Tab de lá volta para a busca; 120 Tabs e 20 Shift+Tabs não saem do painel; marcar SP com a barra de espaço mantém o foco na caixa; tocar fora e no X fecham e devolvem o foco; Esc com o painel fechado não faz nada. O teste do primeiro toque em "Filtros" depois da última nota (item 5) continua passando. Sem erros no console. O mesmo teste sobre o código anterior falha logo nos rótulos e na ordenação, e Esc não fecha o painel.
 
 ### 9. [Baixo] Layout no mobile
 
@@ -248,7 +262,8 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 4. ~~Corrigir o botão de salvar (item 4), o campo de nota (item 5) e o painel que se recolhia no meio da digitação no mobile~~ (feito); falta publicar.
 5. ~~Corrigir os cards enganosos (item 6)~~ (feito); falta publicar.
 6. ~~Corrigir os textos (item 7)~~ (feito); falta publicar.
-7. Corrigir a acessibilidade (item 8).
+7. ~~Corrigir a acessibilidade (item 8)~~ (feito); falta publicar.
+8. Melhorar o layout do mobile (item 9).
 
 ## Artefatos do teste
 
