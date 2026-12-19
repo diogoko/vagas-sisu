@@ -12,11 +12,11 @@ export interface Scores {
 
 // Labels for score fields (Portuguese)
 export const SCORE_LABELS: Record<ScoreKey, string> = {
-  redacao: 'Redacao',
+  redacao: 'Redação',
   linguagens: 'Linguagens',
-  matematica: 'Matematica',
-  cienciasHumanas: 'Ciencias Humanas',
-  cienciasNatureza: 'Ciencias da Natureza',
+  matematica: 'Matemática',
+  cienciasHumanas: 'Ciências Humanas',
+  cienciasNatureza: 'Ciências da Natureza',
 }
 
 // SISU edition of the data in public/data (cut-off scores, vacancies, weights)
@@ -92,7 +92,7 @@ export const CHANCE_LABELS: Record<ChanceLevel, string> = {
   'muito-alta': 'MUITO ALTA',
   'alta': 'ALTA',
   'boa': 'BOA',
-  'razoavel': 'RAZOAVEL',
+  'razoavel': 'RAZOÁVEL',
   'arriscada': 'ARRISCADA',
   'inelegivel': 'INELEGÍVEL',
 }
@@ -101,7 +101,7 @@ export const CHANCE_LABELS: Record<ChanceLevel, string> = {
 export const GRAU_LABELS: Record<string, string> = {
   'B': 'Bacharelado',
   'L': 'Licenciatura',
-  'T': 'Tecnologico',
+  'T': 'Tecnológico',
   'A': 'ABI',
 }
 
@@ -115,10 +115,10 @@ export const TURNO_LABELS: Record<string, string> = {
 
 // Modalidade labels
 export const MODALIDADE_LABELS: Record<string, string> = {
-  'A': 'Ampla Concorrencia',
+  'A': 'Ampla Concorrência',
   'L': 'Lei de Cotas',
   'V': 'Reserva de Vagas',
-  'B': 'Bonus',
+  'B': 'Bônus',
 }
 
 // Filter state
@@ -139,9 +139,9 @@ export type SortOption = 'chance' | 'notaCorte' | 'concorrencia' | 'curso' | 'in
 export const SORT_LABELS: Record<SortOption, string> = {
   chance: 'Melhor chance',
   notaCorte: 'Menor nota de corte',
-  concorrencia: 'Menor concorrencia',
+  concorrencia: 'Menor concorrência',
   curso: 'Nome do curso',
-  instituicao: 'Nome da instituicao',
+  instituicao: 'Nome da instituição',
 }
 
 // Brazilian states grouped by region

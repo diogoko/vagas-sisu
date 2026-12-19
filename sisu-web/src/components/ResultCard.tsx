@@ -102,13 +102,13 @@ export function ResultCard({ result, showCalculatedScore = true }: ResultCardPro
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground border-t pt-3">
           <span title="Modalidade">{MODALIDADE_LABELS[m] || m}</span>
           <span>•</span>
-          <span title="Tipo de Concorrencia">{tc}</span>
+          <span title="Tipo de Concorrência">{tc}</span>
           <span>•</span>
-          <span title="Vagas">{v} vagas</span>
+          <span title="Vagas">{v} {v === 1 ? 'vaga' : 'vagas'}</span>
           {n > 0 && (
             <>
               <span>•</span>
-              <span title="Concorrencia">{formatNumber(concorrencia, 1)} cand/vaga</span>
+              <span title="Concorrência">{formatNumber(concorrencia, 1)} cand/vaga</span>
             </>
           )}
         </div>

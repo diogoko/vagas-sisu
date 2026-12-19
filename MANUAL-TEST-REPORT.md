@@ -24,7 +24,8 @@ Os dados publicados (`/data/*.json`) eram idênticos aos de `sisu-web/public/dat
 | 4. "Salvar notas no navegador" não lembra quando é desligado | **Corrigido** no repositório (falta publicar) |
 | 5. Problemas no campo de nota | **Corrigido** no repositório (falta publicar) |
 | 6. Informações enganosas no card | **Corrigido** no repositório (falta publicar) |
-| 7 a 9 | Pendentes |
+| 7. Acentuação ausente nos textos da interface | **Corrigido** no repositório (falta publicar) |
+| 8 e 9 | Pendentes |
 
 ---
 
@@ -206,13 +207,26 @@ Em `sisu-web/src/components/ScorePanel.tsx:83`, desligar o botão **remove** a c
 
 **Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844), com as notas digitadas tecla por tecla e comparando com um cálculo independente sobre `public/data/`: sem notas, a ordenação é "Menor nota de corte", os cards dizem "Nota de Corte 2026" e o rodapé diz "SISU 2026"; ao completar as notas, a ordenação volta sozinha para "Melhor chance". Com a busca "unifesp" (492 vagas, das quais 44 inelegíveis para as notas usadas), a lista inteira foi percorrida: as 44 têm o selo "INELEGÍVEL", o aviso e a margem em cinza, e estão no fim, depois das 448 elegíveis; algumas tinham margem positiva e antes apareciam como "MUITO ALTA". Escolher "Menor concorrência", apagar uma nota e completá-la de novo mantém "Menor concorrência". Com "Melhor chance", apagar uma nota troca para "Menor nota de corte" e completá-la volta para "Melhor chance". Sem erros no console.
 
-### 7. [Baixo] Acentuação ausente nos textos da interface
+### 7. [Baixo] Acentuação ausente nos textos da interface — ✅ CORRIGIDO
 
 Exemplos: "Redacao", "Matematica", "Ciencias Humanas", "Ciencias da Natureza", "Ampla Concorrencia", "Bonus", "Tecnologico", "RAZOAVEL", "Menor concorrencia", "Nome da instituicao", placeholder "Curso, instituicao ou cidade...", "Nao atende aos requisitos minimos", "Preencha suas notas ... onde voce tem chance", rodapé "Esta ferramenta e apenas informativa" e "informacoes oficiais".
 
 Locais: `sisu-web/src/types/index.ts` (`SCORE_LABELS`, `CHANCE_LABELS`, `GRAU_LABELS`, `MODALIDADE_LABELS`, `SORT_LABELS`), `FilterPanel.tsx`, `ResultCard.tsx`, `ResultsList.tsx` e `App.tsx`.
 
 Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
+
+**Correção aplicada:**
+
+- `types/index.ts`: "Redação", "Matemática", "Ciências Humanas", "Ciências da Natureza", "RAZOÁVEL", "Tecnológico", "Ampla Concorrência", "Bônus", "Menor concorrência" e "Nome da instituição".
+- `FilterPanel.tsx`: placeholder "Curso, instituição ou cidade...".
+- `ResultCard.tsx`: "1 vaga" no singular (o plural continua para 2 ou mais) e as dicas (`title`) "Tipo de Concorrência" e "Concorrência".
+- `ResultsList.tsx`: "onde você tem chance". `App.tsx`: rodapé "Esta ferramenta é apenas informativa" e "informações oficiais".
+- O aviso "Nao atende aos requisitos minimos" já tinha sido trocado no item 6 por "Suas notas não atingem o mínimo exigido por esta vaga".
+- `manual-test/t2.mjs` procurava o filtro pelo texto "Ampla Concorrencia"; agora usa "Ampla Concorrência".
+
+**Problema relacionado encontrado durante a correção:** a tela "Erro ao carregar dados" mostrava mensagens em inglês ("Failed to load data manifest", "Failed to load chunk 3", "Incomplete data: ...") e, numa falha de rede, o texto do próprio navegador ("Failed to fetch"). Agora `useVacancyData.ts` mostra mensagens em português, como "Não foi possível carregar as vagas (parte 4 de 13)." e "Dados incompletos: 62.567 de 62.568 vagas carregadas.". Falhas de rede e JSON inválido também recebem a mensagem do arquivo que falhou.
+
+**Verificação** (build local com `vite preview` + Playwright, desktop 1440×900 e mobile 390×844): os rótulos das notas, as ordenações, os filtros (no mobile, dentro do painel de filtros), o placeholder da busca e o rodapé aparecem com acento. Com a busca "fmp" (todas as vagas com 1 vaga) e as notas preenchidas, os cards dizem "1 vaga", e com "ufscar" o plural continua. Uma varredura do texto visível, dos placeholders, das dicas e das opções da ordenação não encontrou nenhuma das palavras sem acento listadas acima. Simulando falhas (manifesto inacessível, um arquivo de vagas inacessível, JSON inválido e total que não bate), a tela de erro mostra a mensagem em português. Sem erros no console. O mesmo teste rodado sobre o código anterior falha em 34 pontos.
 
 ### 8. [Baixo] Acessibilidade
 
@@ -233,7 +247,8 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 3. ~~Corrigir a sobreposição dos cards (item 3)~~ (feito); falta publicar.
 4. ~~Corrigir o botão de salvar (item 4), o campo de nota (item 5) e o painel que se recolhia no meio da digitação no mobile~~ (feito); falta publicar.
 5. ~~Corrigir os cards enganosos (item 6)~~ (feito); falta publicar.
-6. Corrigir os textos (item 7) e a acessibilidade (item 8).
+6. ~~Corrigir os textos (item 7)~~ (feito); falta publicar.
+7. Corrigir a acessibilidade (item 8).
 
 ## Artefatos do teste
 

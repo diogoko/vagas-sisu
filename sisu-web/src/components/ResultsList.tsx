@@ -94,7 +94,7 @@ export function ResultsList({
             <p className="text-muted-foreground">
               {hasScores
                 ? 'Tente ajustar os filtros para encontrar mais vagas.'
-                : 'Preencha suas notas do ENEM para ver as vagas onde voce tem chance de ser aprovado.'}
+                : 'Preencha suas notas do ENEM para ver as vagas onde você tem chance de ser aprovado.'}
             </p>
           </div>
         </div>

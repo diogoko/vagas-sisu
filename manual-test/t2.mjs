@@ -44,7 +44,7 @@ await cb('SP').check(); await check('UF=SP', {ufs:['SP']});
 await cb('MG').check(); await check('UF=SP,MG', {ufs:['SP','MG']});
 const locs = await p.locator('.lg\\:grid .virtual-list h3 + p').allInnerTexts(); console.log('locais visíveis:', [...new Set(locs)].join(' | '));
 await cb('SP').uncheck(); await cb('MG').uncheck();
-await cb('Ampla Concorrencia').check(); await check('Mod=A', {mod:['A']});
+await cb('Ampla Concorrência').check(); await check('Mod=A', {mod:['A']});
 await cb('Licenciatura').check(); await check('Mod=A + Licenciatura', {mod:['A'],grau:['L']});
 await cb('Noturno').check(); await check('Mod=A + Lic + Noturno', {mod:['A'],grau:['L'],turno:['N']});
 const clear = aside.getByRole('button', { name: /Limpar filtros/ }); console.log('botão limpar:', await clear.innerText());
