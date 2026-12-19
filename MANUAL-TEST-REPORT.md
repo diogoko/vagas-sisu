@@ -267,9 +267,20 @@ Também: "1 vagas" deveria ser "1 vaga" no singular (`ResultCard.tsx`).
 
 ## Artefatos do teste
 
-Os scripts Playwright e as capturas de tela estão em [`manual-test/`](manual-test/). As instruções para rodar estão no `README.md` dessa pasta.
+As capturas de tela do teste estão em [`manual-test/screenshots/`](manual-test/screenshots/). `d-chance.png`, `d-minimos.png` e `m-scores.png` mostram a sobreposição dos cards.
 
-- `manual-test/t2.mjs`: filtros e busca comparados com o cálculo independente
-- `manual-test/t3.mjs`: validação, notas mínimas, persistência e mobile
-- `manual-test/t4.mjs`: painel de filtros do mobile e botão de salvar
-- `manual-test/screenshots/d-chance.png`, `d-minimos.png`, `m-scores.png`: mostram a sobreposição dos cards
+Os scripts Playwright do teste e as verificações de cada correção viraram testes automatizados em [`sisu-web/e2e/`](sisu-web/e2e/) (Playwright Test, desktop e mobile, rodando no CI). Cada item tem a sua spec:
+
+| Item | Testes |
+|---|---|
+| Verificações que passaram (filtros, busca, ordenação) | `filters.spec.ts`, `real-data.spec.ts` (dados reais) |
+| 1. Junção dos dados | `real-data.spec.ts` e `test/sisu-data.test.js` (`normalizeCodigo`, `createJoinKey`) |
+| 2. Último arquivo de dados | `data-loading.spec.ts` |
+| 3. Cards sobrepostos | `results.spec.ts` ("cards do not overlap") |
+| 4. Salvar notas no navegador | `save-scores.spec.ts` |
+| 5. Campo de nota e painel que se recolhia | `score-input.spec.ts`, `score-panel-collapse.spec.ts`, `src/lib/score.test.ts` |
+| 6. Informações enganosas no card | `results.spec.ts`, `src/lib/calculator.test.ts` |
+| 7. Acentuação e mensagens de erro | `results.spec.ts` ("interface texts"), `data-loading.spec.ts` ("error screen") |
+| 8. Acessibilidade | `accessibility.spec.ts` |
+
+Como rodar: seção "Testes" do [`README.md`](README.md).

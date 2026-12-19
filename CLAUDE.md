@@ -33,7 +33,8 @@ sisu/
 ├── sisu-data.js        # SISU-specific data loading and filtering
 ├── sisu-search.js      # Main search functionality
 ├── minha-busca.js      # Personalized search script
-└── *.json              # Cached JSON data (faster loading)
+├── *.json              # Cached JSON data (faster loading)
+└── sisu-web/           # Web app (Vite + React); tests in src/**/*.test.ts and e2e/
 ```
 
 ## Key Modules
@@ -114,4 +115,10 @@ node -e "import { exportToSeparateJsonFiles } from './sisu-data.js'; exportToSep
 # Run tests
 npm test          # unit tests (node --test test/*.test.js)
 npm run test:all # unit + validation (test:external holds 2025 reference data, so it is not included)
+
+# Web app tests (from sisu-web/)
+npm test          # unit tests (Vitest, src/**/*.test.ts)
+npm run test:e2e  # end-to-end tests (Playwright, e2e/), desktop and mobile projects
 ```
+
+Web app e2e tests serve a small fixture dataset (`sisu-web/e2e/fixtures/dataset.ts`) through `page.route`; only `real-data.spec.ts` uses `public/data/`. Use the `app` fixture (page object in `e2e/support/sisu-app.ts`) and role-based locators; the `consoleErrors` fixture fails any test whose page logs errors.

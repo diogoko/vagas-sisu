@@ -46,19 +46,24 @@ export function ResultsList({
       {/* Header */}
       <div className="flex items-center justify-between gap-4 p-4 border-b bg-background sticky top-0 z-10">
         <div className="flex items-center gap-2">
-          {isCalculating ? (
-            <span className="text-muted-foreground animate-pulse">
-              Calculando...
-            </span>
-          ) : (
-            <>
-              <span className="text-green-600 font-medium">✓</span>
-              <span className="font-medium">{matchingCount.toLocaleString('pt-BR')}</span>
-              <span className="text-muted-foreground">
-                {matchingCount === 1 ? 'resultado' : 'resultados'}
-              </span>
-            </>
+          {!isCalculating && (
+            <span className="text-green-600 font-medium" aria-hidden="true">✓</span>
           )}
+          {/* Announces the result count to screen readers when it changes */}
+          <div role="status" className="flex items-center gap-2">
+            {isCalculating ? (
+              <span className="text-muted-foreground animate-pulse">
+                Calculando...
+              </span>
+            ) : (
+              <>
+                <span className="font-medium">{matchingCount.toLocaleString('pt-BR')}</span>{' '}
+                <span className="text-muted-foreground">
+                  {matchingCount === 1 ? 'resultado' : 'resultados'}
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
