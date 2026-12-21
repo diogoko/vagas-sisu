@@ -174,8 +174,7 @@ test.describe('interface texts', () => {
   })
 })
 
-test('mobile layout has no horizontal scrolling', async ({ app, page, isMobile }) => {
-  test.skip(!isMobile, 'mobile layout only')
+test('mobile layout has no horizontal scrolling', { tag: '@mobile-only' }, async ({ app, page }) => {
   await app.typeScores(SCORES)
   await app.pressOutside()
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({

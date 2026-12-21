@@ -11,6 +11,10 @@ const REMOTE_URL = process.env.E2E_BASE_URL
  * `vite preview`, on a desktop and a phone viewport. The data files are
  * replaced by a small fixture dataset (see e2e/fixtures/), except in
  * real-data.spec.ts.
+ *
+ * Tests that only make sense on one layout are tagged @desktop-only or
+ * @mobile-only, and the other project leaves them out (grepInvert) instead
+ * of reporting them as skipped.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -28,11 +32,13 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
+      grepInvert: /@mobile-only/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     {
       // Below Tailwind's lg breakpoint: mobile layout, touch events
       name: 'mobile',
+      grepInvert: /@desktop-only/,
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     },
   ],

@@ -22,9 +22,9 @@ function readRealDataset(): Dataset {
   return { manifest, lookups: readJson('lookups.json'), chunks }
 }
 
-test.describe('real data @real-data', () => {
+// Same data on both layouts: desktop is enough
+test.describe('real data @real-data', { tag: '@desktop-only' }, () => {
   test.use({ dataset: null })
-  test.skip(({ isMobile }) => isMobile, 'same data on both layouts: desktop is enough')
 
   test('the counts on screen match the data files', async ({ app }) => {
     test.slow() // about 15 MB of JSON

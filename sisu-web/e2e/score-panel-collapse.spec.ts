@@ -8,9 +8,8 @@ import { STORAGE_SCORES } from './support/sisu-app'
 const FOUR_SCORES = { linguagens: 650, cienciasHumanas: 650, cienciasNatureza: 650, matematica: 650 }
 const ALL_SCORES = { ...FOUR_SCORES, redacao: 650 }
 
-test.describe('mobile', () => {
-  test.skip(({ isMobile }) => !isMobile, 'the score panel only collapses in the mobile layout')
-
+// The score panel only collapses in the mobile layout
+test.describe('mobile', { tag: '@mobile-only' }, () => {
   test.beforeEach(async ({ app }) => {
     await app.goto()
   })
@@ -110,9 +109,7 @@ test.describe('mobile', () => {
   })
 })
 
-test.describe('mobile, with complete saved scores', () => {
-  test.skip(({ isMobile }) => !isMobile, 'the score panel only collapses in the mobile layout')
-
+test.describe('mobile, with complete saved scores', { tag: '@mobile-only' }, () => {
   test('the page opens with the panel collapsed', async ({ app }) => {
     await app.seedStorage({ [STORAGE_SCORES]: JSON.stringify(ALL_SCORES) })
     await app.goto()
@@ -121,9 +118,7 @@ test.describe('mobile, with complete saved scores', () => {
   })
 })
 
-test.describe('desktop', () => {
-  test.skip(({ isMobile }) => isMobile, 'desktop layout only')
-
+test.describe('desktop', { tag: '@desktop-only' }, () => {
   test('the score panel never collapses by itself', async ({ app }) => {
     await app.goto()
     await app.typeScores(ALL_SCORES)

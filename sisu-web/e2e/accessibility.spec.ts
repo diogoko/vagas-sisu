@@ -52,9 +52,8 @@ test('the result count is announced', async ({ app }) => {
   await expect(app.resultCount).toHaveText(/\d resultados?$/)
 })
 
-test.describe('mobile filter sheet', () => {
-  test.skip(({ isMobile }) => !isMobile, 'the filter sheet is part of the mobile layout')
-
+// The filter sheet is part of the mobile layout
+test.describe('mobile filter sheet', { tag: '@mobile-only' }, () => {
   /** Where the focus is, relative to the sheet. */
   const focus = (page: Page) =>
     page.evaluate(() => {
@@ -146,10 +145,11 @@ test.describe('mobile filter sheet', () => {
     await expect(app.filterSheet).toBeHidden()
     await expect(app.filtersButton).toBeFocused()
   })
+})
 
-  test('the score panel toggle says whether the panel is open', async ({ app }) => {
-    await expect(app.scorePanelToggle).toHaveAttribute('aria-expanded', 'true')
-    await app.activate(app.scorePanelToggle)
-    await expect(app.scorePanelToggle).toHaveAttribute('aria-expanded', 'false')
-  })
+// The score panel can only be closed in the mobile layout
+test('the score panel toggle says whether the panel is open', { tag: '@mobile-only' }, async ({ app }) => {
+  await expect(app.scorePanelToggle).toHaveAttribute('aria-expanded', 'true')
+  await app.activate(app.scorePanelToggle)
+  await expect(app.scorePanelToggle).toHaveAttribute('aria-expanded', 'false')
 })

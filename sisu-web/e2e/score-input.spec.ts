@@ -81,9 +81,8 @@ test('a saved decimal score comes back with a comma after reloading', async ({ a
   await expect(app.scoreField('linguagens')).toHaveValue('712,3')
 })
 
-test.describe('two score panels', () => {
-  test.skip(({ isMobile }) => isMobile, 'checks the hidden mobile panel from the desktop layout')
-
+// Checks the hidden mobile panel from the desktop layout
+test.describe('two score panels', { tag: '@desktop-only' }, () => {
   test('the hidden panel follows the visible one, and is empty while the score is invalid', async ({ app }) => {
     await app.typeScore('linguagens', '650,5')
     await expect(app.hiddenScoreField('linguagens')).toHaveValue('650,5')

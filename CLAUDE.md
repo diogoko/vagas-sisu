@@ -121,4 +121,4 @@ npm test          # unit tests (Vitest, src/**/*.test.ts)
 npm run test:e2e  # end-to-end tests (Playwright, e2e/), desktop and mobile projects
 ```
 
-Web app e2e tests serve a small fixture dataset (`sisu-web/e2e/fixtures/dataset.ts`) through `page.route`; only `real-data.spec.ts` uses `public/data/`. Use the `app` fixture (page object in `e2e/support/sisu-app.ts`) and role-based locators; the `consoleErrors` fixture fails any test whose page logs errors.
+Web app e2e tests serve a small fixture dataset (`sisu-web/e2e/fixtures/dataset.ts`) through `page.route`; only `real-data.spec.ts` uses `public/data/`. Use the `app` fixture (page object in `e2e/support/sisu-app.ts`) and role-based locators; the `consoleErrors` fixture fails any test whose page logs errors. A test that only applies to one layout gets the tag `@desktop-only` or `@mobile-only` (the other Playwright project leaves it out through `grepInvert`), not `test.skip`, so runs report no skipped tests.
